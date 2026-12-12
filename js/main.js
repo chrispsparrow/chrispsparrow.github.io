@@ -422,18 +422,20 @@ const SOON    = {};
 })();
 
 /* ── AVIONICS 3D VIEWER ──────────────────────────────────── */
-(function () {
-  const mv = document.getElementById('av-viewer');
-  if (!mv) return;
-
+/* Every 3D board viewer (model-viewer.board-viewer): the Dogtooth board on the
+   home page and the Manta board on the home page card and the ground station
+   page. Each one's RESET goes back to its own starting camera, read from its
+   camera-orbit and field-of-view attributes before anyone touches it. The model
+   and lighting are set in js/board-viewers.js. */
+document.querySelectorAll('model-viewer.board-viewer').forEach(function (mv) {
   const panel    = mv.closest('.card-viewer');
   const hint     = mv.querySelector('.av-hint');
   const progress = mv.querySelector('.av-progress');
   const fill     = mv.querySelector('.av-progress-fill');
   const resetBtn = mv.querySelector('.av-reset');
 
-  const DEFAULT_ORBIT = '-32deg 58deg 105%';
-  const DEFAULT_FOV   = '30deg';
+  const DEFAULT_ORBIT = mv.getAttribute('camera-orbit');
+  const DEFAULT_FOV   = mv.getAttribute('field-of-view');
 
   /* Reduced motion: no auto-rotate, no camera easing. */
   if (REDUCED) {
@@ -473,7 +475,7 @@ const SOON    = {};
       if (REDUCED && typeof mv.jumpCameraToGoal === 'function') mv.jumpCameraToGoal();
     });
   }
-})();
+});
 
 /* ── FLIGHT CONSOLE PICTURE ──────────────────────────────── */
 /* The link over the picture is for a mouse click or a tap, and it is hidden

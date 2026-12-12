@@ -18,12 +18,27 @@ export const BOARD_LOOK = {
   exposure: 1.05,
 };
 
-/* Home page: model-viewer does the lighting itself from these attributes */
-export function applyLookToModelViewer(mv) {
-  mv.setAttribute('environment-image', BOARD_LOOK.environment);
-  mv.setAttribute('tone-mapping', BOARD_LOOK.toneMapping);
-  mv.setAttribute('exposure', String(BOARD_LOOK.exposure));
-  mv.setAttribute('src', BOARD_MODEL);
+/* Manta ground station board. Same room and tone mapping as Dogtooth, with its
+   own exposure so it can be tuned without touching Dogtooth. The model file is a
+   color-fixed copy of KiCad's export (opaque white solder mask, black silkscreen,
+   silver radio shields, and the copper hidden under the mask dropped to halve
+   the file). Under this lighting the white board measured about the
+   same brightness as the KiCad 3D render (renders/3D/3D_01) at 1.05, so it starts
+   at the same value as Dogtooth. The model path is in js/manta-data.js. */
+export const MANTA_LOOK = {
+  environment: 'legacy',
+  toneMapping: 'commerce',
+  exposure: 1.05,
+};
+
+/* Home page and ground station page: model-viewer does the lighting itself from
+   these attributes. With no look or model given it sets up the Dogtooth board,
+   exactly as before. */
+export function applyLookToModelViewer(mv, look = BOARD_LOOK, model = BOARD_MODEL) {
+  mv.setAttribute('environment-image', look.environment);
+  mv.setAttribute('tone-mapping', look.toneMapping);
+  mv.setAttribute('exposure', String(look.exposure));
+  mv.setAttribute('src', model);
 }
 
 /* Avionics page: the same lighting rebuilt in plain Three.js.

@@ -246,3 +246,184 @@
   .gs-actions { width: 100%; }
   .gs-btn { flex: 1 1 auto; }
 }
+
+/* ── 2b. The Manta board ───────────────────────────────────────
+   Everything in this section is filled in from js/manta-data.js by
+   js/manta.js. The 3D viewer is the same one as the home page card
+   (.card-viewer--navy, js/main.js), only bigger and square. */
+.gs-board { padding: 2.5rem 0 1.5rem; }
+.gs-board-top { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); }
+.gs-board-viewer { width: 100%; }
+.gs-board-viewer .card-frame {
+  width: min(100%, 720px, 82svh);
+  aspect-ratio: 1 / 1;
+  margin: 0 auto;
+}
+
+/* Each part below the viewer: a heading, a line of intro, then the content */
+.gs-block { padding-top: clamp(3rem, 6vw, 4.75rem); }
+.gs-block-title {
+  font-size: clamp(1.5rem, 2.4vw, 2rem);
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--text);
+  margin-bottom: 0.55rem;
+}
+.gs-block-intro {
+  font-size: 1.02rem;
+  line-height: 1.65;
+  color: var(--text-muted);
+  max-width: 44rem;
+  margin-bottom: 1.4rem;
+}
+.gs-block-intro:empty { display: none; }
+
+/* Image switcher (layout viewer, close-ups, assembly): the picture on the
+   left, the buttons on the right. Stacked below 900px. */
+.sw {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(15rem, 19rem);
+  gap: clamp(1.25rem, 2.5vw, 2.25rem);
+  align-items: start;
+}
+.sw-stage {
+  position: relative;
+  width: 100%;
+  border-radius: 6px;
+  overflow: hidden;
+  border: 1px solid rgba(255,255,255,0.12);
+}
+.sw-stage .hero-corner { z-index: 3; }
+/* Two pictures stacked. The new one fades in over the old one only after it
+   has loaded, so the stage never goes blank. Same size, so nothing moves. */
+.sw-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  opacity: 0;
+  transition: opacity 0.28s ease;
+}
+.sw-img.is-on { opacity: 1; z-index: 1; }
+.sw-reduced .sw-img { transition: none; }
+@media (prefers-reduced-motion: reduce) { .sw-img { transition: none; } }
+
+.sw-panel { display: flex; flex-direction: column; gap: 1.15rem; }
+.sw-group-label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text-dim);
+  margin-bottom: 0.45rem;
+}
+.sw-buttons { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.sw-btn {
+  font-family: var(--font-text);
+  font-size: 0.88rem;
+  font-weight: 500;
+  line-height: 1.2;
+  color: var(--text);
+  background: transparent;
+  border: 1.5px solid var(--border);
+  border-radius: 3px;
+  padding: 0.45rem 0.75rem;
+  cursor: pointer;
+  transition: background 0.2s, border-color 0.2s, color 0.2s;
+}
+.sw-btn:hover:not(:disabled) { border-color: var(--soon-accent); }
+.sw-btn[aria-pressed="true"] { background: var(--text); border-color: var(--text); color: var(--bg); }
+.sw-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.sw-btn:focus-visible { outline: 2px solid var(--soon-text); outline-offset: 2px; }
+/* The two variant buttons sit joined, like a switch */
+.sw-seg { gap: 0; }
+.sw-seg .sw-btn { border-radius: 0; }
+.sw-seg .sw-btn + .sw-btn { margin-left: -1.5px; }
+.sw-seg .sw-btn:first-child { border-radius: 3px 0 0 3px; }
+.sw-seg .sw-btn:last-child { border-radius: 0 3px 3px 0; }
+.sw-seg .sw-btn:focus-visible { position: relative; z-index: 1; }
+.sw-note { font-size: 0.82rem; color: var(--text-dim); margin-top: 0.45rem; }
+/* Which layers the picture shows: on, dimmed (KiCad's high contrast or
+   highlight mode) or off */
+.sw-layers { list-style: none; display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.sw-chip {
+  font-size: 0.78rem;
+  line-height: 1.2;
+  padding: 0.22rem 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  color: var(--text-dim);
+}
+.sw-chip.is-on  { border-color: var(--soon-accent); background: rgba(255,140,105,0.14); color: var(--text); }
+.sw-chip.is-dim { border-style: dashed; border-color: var(--text-dim); }
+.sw-chip.is-off { opacity: 0.5; }
+.sw-caption { font-size: 0.95rem; line-height: 1.6; color: var(--text-muted); }
+
+/* Data flow diagram (inline SVG). Phones get a taller layout without link
+   labels, with the same connections written out underneath. */
+.gs-diagram { margin: 0; }
+.dg-holder {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: clamp(0.75rem, 2vw, 1.5rem);
+}
+.dg { display: block; width: 100%; height: auto; max-height: 75svh; font-family: var(--font-text); }
+.dg-link { fill: none; stroke: var(--text-muted); stroke-width: 1.6; }
+.dg-link--dashed { stroke-dasharray: 6 5; }
+.dg-arrowhead { fill: var(--text-muted); }
+.dg-node rect { fill: #FBFAF7; stroke: var(--text); stroke-width: 1.4; }
+.dg-node--end rect { fill: #FBE3DA; stroke: var(--soon-accent); stroke-width: 1.6; }
+.dg-node--main rect { fill: var(--panel-avionics); stroke: var(--panel-avionics); }
+.dg-node-label { font-size: 15px; font-weight: 600; fill: var(--text); text-anchor: middle; }
+.dg-node-sub { font-size: 12.5px; fill: var(--text-dim); text-anchor: middle; }
+.dg-node--main .dg-node-label { fill: #F4F2ED; }
+.dg-node--main .dg-node-sub { fill: #C7D2DE; }
+.dg-label rect { fill: var(--bg); stroke: var(--border); }
+.dg-label text { font-size: 12.5px; font-weight: 600; fill: var(--soon-text); text-anchor: middle; }
+.dg--tall .dg-node-label { font-size: 12px; }
+.dg--tall .dg-node-sub { font-size: 10.5px; }
+.dg-steps {
+  margin: 1.1rem 0 0 1.2rem;
+  font-size: 0.98rem;
+  line-height: 1.6;
+  color: var(--text-muted);
+}
+.dg-steps li + li { margin-top: 0.4rem; }
+.gs-diagram:not(.dg-is-tall) .dg-steps { display: none; }
+
+/* Parts list */
+.gs-parts { width: 100%; border-collapse: collapse; font-size: 0.98rem; }
+.gs-parts th,
+.gs-parts td {
+  text-align: left;
+  vertical-align: top;
+  padding: 0.8rem 1.25rem 0.8rem 0;
+  border-bottom: 1px solid var(--border);
+}
+.gs-parts thead th { font-size: 0.85rem; font-weight: 600; color: var(--text-dim); padding-top: 0; }
+.gs-parts-part { font-weight: 600; color: var(--text); white-space: nowrap; }
+.gs-parts-qty { color: var(--text-muted); width: 3rem; }
+.gs-parts-what { color: var(--text-muted); line-height: 1.6; padding-right: 0; }
+
+/* Status line, under the parts list */
+.gs-board-status {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 1.75rem;
+  font-size: 0.98rem;
+  font-weight: 600;
+  color: var(--soon-text);
+}
+
+@media (max-width: 900px) {
+  .gs-board-top { grid-template-columns: minmax(0, 1fr); }
+  .gs-board-viewer .card-frame { width: min(100%, 560px); aspect-ratio: 4 / 5; }
+  .sw { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 640px) {
+  .gs-board { padding-top: 2rem; }
+  /* Parts: same three columns, a bit tighter */
+  .gs-parts { font-size: 0.92rem; }
+  .gs-parts th, .gs-parts td { padding-right: 0.75rem; }
+  .gs-parts-qty { width: 2.25rem; }
+}

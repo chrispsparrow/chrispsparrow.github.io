@@ -35,7 +35,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Funnel+Sans:wght@400;500;600&family=Space+Grotesk:wght@700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=33">
+  <link rel="stylesheet" href="css/style.css?v=34">
 </head>
 <body>
   <script>if ('scrollRestoration' in history) history.scrollRestoration = 'manual'; window.scrollTo(0, 0);</script>
@@ -136,16 +136,20 @@
     <!-- ── COMING SOON (inside the Projects band, above the panels) ──
          No visible title, since the card shows its own status. One full-width
          card (.soon-card--wide) for the ground station, Manta and Remora
-         together: text on the left, the two drawings on the right. On phones
-         the drawings go under the text. The row could still hold more cards
-         later, and then it would scroll sideways when the visitor scrolls it
-         (trackpad or Shift+wheel while over it).
+         together. It holds three things: the text, the spinning 3D Manta board
+         and the two drawings (Manta and Remora). On wide screens the text sits
+         over the drawings on the left and the board fills the right. Below
+         900px they stack: text, board, drawings. The row could still hold more
+         cards later, and then it would scroll sideways when the visitor scrolls
+         it (trackpad or Shift+wheel while over it).
+         The bullets, the board's model, poster and alt text come from
+         js/manta-data.js (filled in by js/manta.js and js/board-viewers.js).
          The drawings are cropped web copies of assets/manta/manta-three-yagi.png
          and remora-pan-tilt.png, with the same #F3F1EC background as the page.
          The ground station page (ground-station/) uses the same two files. -->
     <section class="coming-soon" aria-label="Coming soon">
       <div class="coming-soon-grid">
-        <article class="soon-card soon-card--wide reveal reveal-d1" id="ground-station">
+        <article class="soon-card soon-card--wide soon-card--board reveal reveal-d1" id="ground-station">
           <!-- Dashed border drawn in SVG so the dashes can march clockwise around the rounded corners -->
           <svg class="soon-border" aria-hidden="true" focusable="false">
             <rect x="0" y="0" width="100%" height="100%" rx="6" ry="6" pathLength="1000"/>
@@ -154,13 +158,52 @@
             <p class="soon-status"><span class="soon-dot" aria-hidden="true"></span><span class="soon-codename">GROUND STATION</span>In progress</p>
             <h3 class="soon-title">Manta and Remora</h3>
             <p class="soon-meta">AerospaceNU, project lead, started September 2026</p>
-            <ul class="soon-list">
-              <li>Manta tracks up to 3 rockets live at once</li>
-              <li>Streams data to a laptop or phone over Bluetooth and logs it to an SD card</li>
-              <li>Remora rides on Manta and aims a Yagi antenna at the rocket by comparing GPS positions</li>
-            </ul>
+            <ul class="soon-list" data-manta="card-bullets"></ul>
             <p class="soon-link-row"><a class="soon-link" href="ground-station/">See the design</a></p>
           </div>
+
+          <!-- The 3D Manta board. Same viewer as the Dogtooth board further down
+               (frame, corner marks, drag hint, RESET, progress bar, camera and
+               zoom limits), with the navy box. The model, poster and lighting are
+               set in js/board-viewers.js. It only loads when it gets near the
+               screen (loading="lazy"). -->
+          <div class="soon-board">
+            <div class="card-frame card-viewer card-viewer--navy">
+              <span class="hero-corner tl" aria-hidden="true"></span>
+              <span class="hero-corner tr" aria-hidden="true"></span>
+              <span class="hero-corner bl" aria-hidden="true"></span>
+              <span class="hero-corner br" aria-hidden="true"></span>
+              <model-viewer
+                class="board-viewer"
+                data-board="manta"
+                alt="3D model of the Manta ground station board. Drag to spin it around."
+                camera-controls
+                touch-action="pan-y"
+                auto-rotate
+                auto-rotate-delay="3000"
+                rotation-per-second="16deg"
+                interaction-prompt="none"
+                camera-orbit="-32deg 58deg 105%"
+                min-camera-orbit="auto auto 70%"
+                max-camera-orbit="auto auto 170%"
+                field-of-view="30deg"
+                min-field-of-view="20deg"
+                max-field-of-view="45deg"
+                shadow-intensity="1.1"
+                shadow-softness="0.9"
+                loading="lazy"
+                reveal="auto"
+                tabindex="0">
+                <div class="av-progress" slot="progress-bar" aria-hidden="true">
+                  <div class="av-progress-fill"></div>
+                </div>
+                <span class="av-hint mono" aria-hidden="true">DRAG TO ROTATE</span>
+                <button class="av-reset mono" type="button" aria-label="Reset the 3D view">RESET</button>
+              </model-viewer>
+            </div>
+            <p class="soon-fig-cap"><span class="soon-dot" aria-hidden="true"></span>MANTA BOARD</p>
+          </div>
+
           <div class="soon-figs">
             <figure class="soon-fig soon-fig--manta">
               <img src="assets/manta/manta-three-yagi.webp" width="1000" height="718" loading="lazy" decoding="async"
@@ -214,6 +257,8 @@
                also uses, so the two boards always look the same. -->
           <model-viewer
             id="av-viewer"
+            class="board-viewer"
+            data-board="dogtooth"
             alt="3D model of my avionics circuit board. Drag to spin it around."
             camera-controls
             touch-action="pan-y"
@@ -542,20 +587,11 @@
 
   </div><!-- /#site-wrap -->
 
-  <!-- Self-hosted Google model-viewer (pinned v4.3.1). model-viewer's default
-       meshopt decoder URL is a dead CDN path, so we point it at our self-hosted
-       decoder before the (lazy) model loads. No third-party CDN at runtime. -->
-  <script type="module">
-    import './js/vendor/model-viewer-4.3.1.min.js';
-    import { applyLookToModelViewer } from './js/board-look.js';
-    await customElements.whenDefined('model-viewer');
-    const MV = customElements.get('model-viewer');
-    MV.meshoptDecoderLocation = new URL('js/vendor/meshopt_decoder.js', document.baseURI).href;
-    /* Model file and lighting shared with the avionics project page */
-    const card = document.getElementById('av-viewer');
-    if (card) applyLookToModelViewer(card);
-  </script>
-  <script src="js/main.js?v=19"></script>
+  <!-- 3D board viewers (Dogtooth and Manta): model-viewer, models and lighting.
+       Manta text and bullets from js/manta-data.js. -->
+  <script type="module" src="js/board-viewers.js?v=1"></script>
+  <script type="module" src="js/manta.js?v=1"></script>
+  <script src="js/main.js?v=20"></script>
   <script src="js/fish-logo.js?v=2"></script>
   <script src="js/flight-replay.js?v=2"></script>
 </body>

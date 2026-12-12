@@ -17,8 +17,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Funnel+Sans:wght@400;500;600&family=Space+Grotesk:wght@700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../css/style.css?v=33">
-  <link rel="stylesheet" href="../css/ground-station.css?v=3">
+  <link rel="stylesheet" href="../css/style.css?v=34">
+  <link rel="stylesheet" href="../css/ground-station.css?v=4">
 </head>
 <body class="gs-page gs-nav-hero">
   <!-- A short concept page for the ground station (Manta and Remora). The home
@@ -118,6 +118,94 @@
       </div>
     </section>
 
+    <!-- 2b. The Manta board. Everything Manta-specific in this section (the
+         text, the viewer presets, image paths, the 3D pairs, the diagram, the
+         parts and the status line) comes from js/manta-data.js and is filled in
+         by js/manta.js. The headings written here are only a fallback.
+         a. the 3D board: the same viewer as the home page card, bigger
+         b. overview, beside it
+         c. layout viewer (flat KiCad views), then close-ups
+         d. assembly (KiCad 3D renders, components on and off)
+         e. data flow diagram
+         f. parts list
+         g. status line -->
+    <section class="gs-board" aria-labelledby="gs-board-title">
+      <div class="container">
+        <div class="gs-part-inner gs-board-top reveal">
+          <div class="gs-board-viewer">
+            <div class="card-frame card-viewer card-viewer--navy">
+              <span class="hero-corner tl" aria-hidden="true"></span>
+              <span class="hero-corner tr" aria-hidden="true"></span>
+              <span class="hero-corner bl" aria-hidden="true"></span>
+              <span class="hero-corner br" aria-hidden="true"></span>
+              <model-viewer
+                class="board-viewer"
+                data-board="manta"
+                alt="3D model of the Manta ground station board. Drag to spin it around."
+                camera-controls
+                touch-action="pan-y"
+                auto-rotate
+                auto-rotate-delay="3000"
+                rotation-per-second="16deg"
+                interaction-prompt="none"
+                camera-orbit="-32deg 58deg 105%"
+                min-camera-orbit="auto auto 70%"
+                max-camera-orbit="auto auto 170%"
+                field-of-view="30deg"
+                min-field-of-view="20deg"
+                max-field-of-view="45deg"
+                shadow-intensity="1.1"
+                shadow-softness="0.9"
+                loading="lazy"
+                reveal="auto"
+                tabindex="0">
+                <div class="av-progress" slot="progress-bar" aria-hidden="true">
+                  <div class="av-progress-fill"></div>
+                </div>
+                <span class="av-hint mono" aria-hidden="true">DRAG TO ROTATE</span>
+                <button class="av-reset mono" type="button" aria-label="Reset the 3D view">RESET</button>
+              </model-viewer>
+            </div>
+          </div>
+          <div class="gs-part-text">
+            <h2 id="gs-board-title" data-manta="title">The Manta board</h2>
+            <p class="gs-part-sub" data-manta="subtitle"></p>
+            <div class="gs-board-overview" data-manta="overview"></div>
+          </div>
+        </div>
+
+        <div class="gs-block reveal">
+          <h3 class="gs-block-title" data-manta="layers-heading">Layout</h3>
+          <p class="gs-block-intro" data-manta="layers-intro"></p>
+          <div data-manta="layers"></div>
+        </div>
+
+        <div class="gs-block reveal">
+          <h3 class="gs-block-title" data-manta="closeups-heading">Close-ups</h3>
+          <p class="gs-block-intro" data-manta="closeups-intro"></p>
+          <div data-manta="closeups"></div>
+        </div>
+
+        <div class="gs-block reveal">
+          <h3 class="gs-block-title" data-manta="assembly-heading">Assembly</h3>
+          <p class="gs-block-intro" data-manta="assembly-intro"></p>
+          <div data-manta="assembly"></div>
+        </div>
+
+        <div class="gs-block reveal">
+          <h3 class="gs-block-title" data-manta="diagram-heading">How the data moves</h3>
+          <p class="gs-block-intro" data-manta="diagram-intro"></p>
+          <figure class="gs-diagram" data-manta="diagram"></figure>
+        </div>
+
+        <div class="gs-block reveal">
+          <h3 class="gs-block-title" data-manta="parts-heading">Main parts</h3>
+          <div class="gs-parts-wrap" data-manta="parts"></div>
+          <p class="gs-board-status" data-manta="status"></p>
+        </div>
+      </div>
+    </section>
+
     <!-- 3. Remora: text left, drawing right (drawing on top on a phone, like Manta).
          Same cropped file and right-edge fade as the home page card. -->
     <section class="gs-part gs-part--flip reveal" aria-labelledby="gs-remora">
@@ -166,7 +254,10 @@
     </nav>
   </footer>
 
-  <script src="../js/main.js?v=19"></script>
+  <!-- The Manta board section: 3D viewer, and everything filled in from js/manta-data.js -->
+  <script type="module" src="../js/board-viewers.js?v=1"></script>
+  <script type="module" src="../js/manta.js?v=1"></script>
+  <script src="../js/main.js?v=20"></script>
   <script src="../js/fish-logo.js?v=2"></script>
   <script src="../js/ground-station.js?v=2"></script>
 </body>
