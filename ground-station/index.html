@@ -18,7 +18,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Funnel+Sans:wght@400;500;600&family=Space+Grotesk:wght@700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../css/style.css?v=41">
-  <link rel="stylesheet" href="../css/ground-station.css?v=11">
+  <link rel="stylesheet" href="../css/ground-station.css?v=12">
 </head>
 <body class="gs-page gs-nav-hero">
   <!-- A short concept page for the ground station (Manta and Remora). The home
@@ -101,6 +101,33 @@
       </div>
     </section>
 
+    <!-- The page has two views side by side, and only one shows at a time:
+         System (the project, Manta and Remora, on cream) and Electronics (the
+         Manta board, on navy). The two tabs right under the hero switch
+         between them, and the chosen view slides in from its side, like a
+         second page next to the first. js/ground-station.js runs it: the
+         tabs, the arrow keys on them, a sideways swipe on a touch screen (not
+         on the 3D board, where a drag turns the board, or on the layout
+         explorer), the "See the
+         electronics" and "Back to the system" buttons at the end of each
+         view, links to #manta-board, and #electronics in the address, which
+         opens the page on that view. The hidden view is inert (out of the
+         Tab order). Without JavaScript the tabs stay hidden and both views
+         show one after the other. -->
+    <div class="gs-switch container" role="tablist" aria-label="Page views" hidden>
+      <button class="gs-tab" type="button" role="tab" id="gs-tab-system" aria-controls="system" aria-selected="true">
+        <svg class="gs-arrow" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M14 8H3M7 4L3 8l4 4"/></svg><span class="gs-tab-name">System</span>
+        <span class="gs-tab-desc">Manta and Remora</span>
+      </button>
+      <button class="gs-tab" type="button" role="tab" id="gs-tab-electronics" aria-controls="electronics" aria-selected="false" tabindex="-1">
+        <span class="gs-tab-name">Electronics</span><svg class="gs-arrow" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M2 8h11M9 4l4 4-4 4"/></svg>
+        <span class="gs-tab-desc">The Manta board</span>
+      </button>
+    </div>
+
+    <div class="gs-views">
+    <div class="gs-panel gs-panel--system is-active" id="system" role="tabpanel" aria-labelledby="gs-tab-system">
+
     <!-- 2. The project: what the whole ground station is for and where it
          stands on the left, and how the pieces connect (the system diagram)
          on the right. Like the lead paragraph under a project page's title, it
@@ -156,7 +183,14 @@
       </div>
     </section>
 
-    <!-- 5. The Manta board: the deep dive, as one full-width navy band (the
+    <div class="container gs-next-row" hidden>
+      <button class="gs-next" type="button" data-gs-view="electronics">See the electronics<svg class="gs-arrow" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M2 8h11M9 4l4 4-4 4"/></svg></button>
+    </div>
+    </div><!-- /System -->
+
+    <div class="gs-panel gs-panel--electronics" id="electronics" role="tabpanel" aria-labelledby="gs-tab-electronics">
+
+    <!-- 5. The Manta board (the Electronics view): the deep dive, as one full-width navy band (the
          same navy as the Dogtooth panel on the home page). Board pictures sit
          on navy and drawings sit on the cream page, everywhere on this page.
          Everything here comes from js/manta-data.js and is filled in by
@@ -214,8 +248,14 @@
           <h3 class="gs-sub-title" data-manta="parts-heading">Main parts</h3>
           <div data-manta="parts"></div>
         </div>
+
+        <div class="gs-next-row gs-next-row--back" hidden>
+          <button class="gs-next" type="button" data-gs-view="system"><svg class="gs-arrow" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M14 8H3M7 4L3 8l4 4"/></svg>Back to the system</button>
+        </div>
       </div>
     </section>
+    </div><!-- /Electronics -->
+    </div><!-- /.gs-views -->
 
     <!-- 6. Close: one sentence on the left, two buttons on the right -->
     <section class="gs-close reveal" aria-label="Where to go next">
@@ -250,10 +290,10 @@
   </footer>
 
   <!-- The 3D board, and everything Manta that comes from js/manta-data.js -->
-  <script type="module" src="../js/board-viewers.js?v=9"></script>
-  <script type="module" src="../js/manta.js?v=9"></script>
+  <script type="module" src="../js/board-viewers.js?v=10"></script>
+  <script type="module" src="../js/manta.js?v=10"></script>
   <script src="../js/main.js?v=23"></script>
   <script src="../js/fish-logo.js?v=2"></script>
-  <script src="../js/ground-station.js?v=2"></script>
+  <script src="../js/ground-station.js?v=3"></script>
 </body>
 </html>

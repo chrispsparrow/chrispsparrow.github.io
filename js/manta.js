@@ -11,7 +11,7 @@
      explorer           the tabbed board explorer (layers, nets, close-ups, assembly)
      parts              the grouped parts list
    ============================================================ */
-import { MANTA, siteUrl } from './manta-data.js?v=9';
+import { MANTA, siteUrl } from './manta-data.js?v=10';
 
 const REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -30,17 +30,32 @@ const spots = (name) => document.querySelectorAll(`[data-manta="${name}"]`);
 let uid = 0;
 const nextId = (p) => `${p}-${++uid}`;
 
+/* Plain text, with hyphenated names (RS-485, USB-C, E22-900M30S) kept on
+   one line, so a line never breaks at their hyphen */
+function keepNames(text) {
+  const out = [];
+  const re = /[A-Za-z0-9.]+(?:-[A-Za-z0-9.]+)+/g;
+  let last = 0, m;
+  while ((m = re.exec(text))) {
+    if (m.index > last) out.push(document.createTextNode(text.slice(last, m.index)));
+    out.push(el('span', { class: 'gs-nowrap', text: m[0] }));
+    last = m.index + m[0].length;
+  }
+  if (last < text.length) out.push(document.createTextNode(text.slice(last)));
+  return out;
+}
+
 /* Text with links written [like this](path/from/site/root) */
 function rich(text) {
   const out = [];
   const re = /\[([^\]]+)\]\(([^)]+)\)/g;
   let last = 0, m;
   while ((m = re.exec(text))) {
-    if (m.index > last) out.push(document.createTextNode(text.slice(last, m.index)));
+    if (m.index > last) out.push(...keepNames(text.slice(last, m.index)));
     out.push(el('a', { class: 'gs-link', href: siteUrl(m[2]), text: m[1] }));
     last = m.index + m[0].length;
   }
-  if (last < text.length) out.push(document.createTextNode(text.slice(last)));
+  if (last < text.length) out.push(...keepNames(text.slice(last)));
   return out;
 }
 const paras = (list, cls) => list.map((t) => el('p', { class: cls }, ...rich(t)));
@@ -55,7 +70,7 @@ spots('status').forEach((n) => {
   const s = MANTA.project.status;
   n.replaceChildren(
     el('span', { class: 'gs-status-label' }, el('span', { class: 'soon-dot', 'aria-hidden': 'true' }), document.createTextNode(s.label)),
-    el('span', { class: 'gs-status-text', text: s.text }));
+    el('span', { class: 'gs-status-text' }, ...keepNames(s.text)));
   if (s.placeholder) n.dataset.placeholder = 'true';
 });
 spots('board-title').forEach((n) => { n.textContent = MANTA.board.title; });
@@ -228,7 +243,7 @@ function buildExplorer(root, cfg) {
     } else {
       note.hidden = true;
     }
-    caption.textContent = view.caption;
+    caption.replaceChildren(...keepNames(view.caption));
   }
   const noteId = nextId('ex-note');
   note.id = noteId;
@@ -321,7 +336,7 @@ spots('parts').forEach((n) => {
     const rows = g.rows.map((r) => el('tr', {},
       el('th', { scope: 'row', class: 'parts-part', text: r.part }),
       el('td', { class: 'parts-qty', 'data-label': 'Qty', text: String(r.qty) }),
-      el('td', { class: 'parts-what', text: r.what })));
+      el('td', { class: 'parts-what' }, ...keepNames(r.what))));
     return el('div', { class: 'parts-group' + (gi > 0 ? ' parts-group--more' : ''), id },
       el('h4', { class: 'parts-group-title', id: titleId, text: g.label }),
       el('table', { class: 'parts-table', 'aria-labelledby': titleId }, el('thead', {}, head), el('tbody', {}, ...rows)));

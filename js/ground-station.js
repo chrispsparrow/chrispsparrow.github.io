@@ -73,3 +73,159 @@
   window.addEventListener('resize', check);
   check();
 })();
+
+/* ── GROUND STATION PAGE: THE TWO VIEWS ──────────────────────
+   System (the project, Manta and Remora) and Electronics (the Manta board)
+   sit side by side in .gs-views, and the tabs under the hero pick one. The
+   chosen view slides in from its side (CSS does the sliding) and the other
+   one is made inert, so it is out of the Tab order and hidden from screen
+   readers. Ways to switch:
+     - the tabs: click, or the arrow keys, Home and End once a tab has focus
+     - the "See the electronics" and "Back to the system" buttons
+     - a link on the page to #manta-board, #electronics, #system or anything
+       else in the view that isn't showing
+     - a sideways swipe on a touch screen (a clear sideways flick, not a
+       scroll), except on the 3D board, where a drag turns the board, and on
+       the layout explorer
+     - #electronics or #manta-board in the address opens the page on
+       Electronics without the slide
+   After a switch, if the tabs are off screen, the page scrolls back up to
+   them, so the new view starts at its top. The address keeps #electronics
+   while that view is open (replaced, not added to the history). */
+(function () {
+  const bar   = document.querySelector('.gs-switch');
+  const views = document.querySelector('.gs-views');
+  if (!bar || !views) return;
+  const tabs   = Array.from(bar.querySelectorAll('[role="tab"]'));
+  const panels = tabs.map((t) => document.getElementById(t.getAttribute('aria-controls')));
+  if (panels.some((p) => !p)) return;
+  const nav   = document.getElementById('nav');
+  const still = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const ids   = panels.map((p) => p.id);            // ['system', 'electronics']
+  let at = 0;
+
+  const indexFor = (hash) => {
+    const id = (hash || '').replace('#', '');
+    if (!id) return -1;
+    if (ids.includes(id)) return ids.indexOf(id);
+    const target = document.getElementById(id);
+    const panel = target && target.closest('.gs-panel');
+    return panel ? panels.indexOf(panel) : -1;
+  };
+
+  const barInView = () => {
+    const top = bar.getBoundingClientRect().top;
+    const navH = nav ? nav.offsetHeight : 64;
+    return top >= navH - 2 && top < window.innerHeight - bar.offsetHeight;
+  };
+  const scrollToBar = (smooth) => {
+    const navH = nav ? nav.offsetHeight : 64;
+    const y = bar.getBoundingClientRect().top + window.scrollY - navH - 8;
+    // 'instant', not 'auto': the site's CSS makes 'auto' scroll smoothly
+    window.scrollTo({ top: Math.max(0, y), behavior: smooth && !still.matches ? 'smooth' : 'instant' });
+  };
+
+  const show = (i, opts = {}) => {
+    const { instant = false, focusTab = false, keepHash = false } = opts;
+    if (i < 0 || i >= panels.length) return;
+    const changed = i !== at;
+    views.classList.toggle('is-instant', instant);
+    tabs.forEach((t, k) => {
+      t.setAttribute('aria-selected', String(k === i));
+      t.tabIndex = k === i ? 0 : -1;
+    });
+    panels.forEach((p, k) => {
+      p.classList.toggle('is-active', k === i);
+      p.inert = k !== i;
+    });
+    at = i;
+    if (!keepHash) {
+      const url = location.pathname + location.search + (i ? '#' + ids[i] : '');
+      history.replaceState(history.state, '', url);
+    }
+    if (focusTab) tabs[i].focus({ preventScroll: true });
+    if (changed && !barInView()) scrollToBar(!instant);
+    // Let anything that waits for scrolling (the reveal fade-ins, the nav)
+    // look again now that different content is on screen
+    requestAnimationFrame(() => window.dispatchEvent(new Event('scroll')));
+    if (instant) {
+      void views.offsetWidth;   // apply the jump now, before transitions come back
+      requestAnimationFrame(() => views.classList.remove('is-instant'));
+    }
+  };
+
+  /* Start: both views were stacked until now (no JavaScript look) */
+  bar.hidden = false;
+  document.querySelectorAll('.gs-next-row').forEach((r) => { r.hidden = false; });
+  views.classList.add('is-ready', 'is-instant');
+  const startAt = indexFor(location.hash);
+  show(startAt < 0 ? 0 : startAt, { instant: true, keepHash: true });
+  if (startAt > 0) {
+    // The browser jumps to the #anchor itself, and the nav changes height
+    // once the hero is gone, so line the tabs up again after both
+    const settle = () => { if (!barInView()) scrollToBar(false); };
+    requestAnimationFrame(() => scrollToBar(false));
+    if (document.readyState === 'complete') setTimeout(settle, 350);
+    else window.addEventListener('load', () => { scrollToBar(false); setTimeout(settle, 350); }, { once: true });
+  }
+
+  /* Tabs */
+  tabs.forEach((t, k) => t.addEventListener('click', () => show(k)));
+  bar.addEventListener('keydown', (e) => {
+    const k = tabs.indexOf(document.activeElement);
+    if (k < 0) return;
+    let next = -1;
+    if (e.key === 'ArrowRight') next = (k + 1) % tabs.length;
+    else if (e.key === 'ArrowLeft') next = (k - 1 + tabs.length) % tabs.length;
+    else if (e.key === 'Home') next = 0;
+    else if (e.key === 'End') next = tabs.length - 1;
+    if (next < 0) return;
+    e.preventDefault();
+    show(next, { focusTab: true });
+  });
+
+  /* The buttons at the end of each view, and in-page links */
+  document.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-gs-view]');
+    if (btn) { show(ids.indexOf(btn.dataset.gsView), { focusTab: true }); return; }
+    const a = e.target.closest('a[href^="#"]');
+    if (!a) return;
+    const k = indexFor(a.getAttribute('href'));
+    if (k < 0 || k === at) return;        // a link inside the open view jumps as usual
+    e.preventDefault();
+    show(k, { focusTab: true });
+  });
+  // A new #anchor typed into the address: the browser has already jumped to
+  // it, so open its view and line the tabs up instead
+  window.addEventListener('hashchange', () => {
+    const k = indexFor(location.hash);
+    if (k < 0) return;
+    show(k, { keepHash: true });
+    scrollToBar(false);
+  });
+
+  /* Sideways swipe on a touch screen */
+  const NO_SWIPE = 'model-viewer, .ex, input, textarea, select';
+  let sx = 0, sy = 0, st = 0, tracking = false;
+  const scrollsSideways = (el) => {
+    for (let n = el; n && n !== views; n = n.parentElement) {
+      if (n.scrollWidth > n.clientWidth + 2 && /(auto|scroll)/.test(getComputedStyle(n).overflowX)) return true;
+    }
+    return false;
+  };
+  views.addEventListener('touchstart', (e) => {
+    tracking = e.touches.length === 1 && !e.target.closest(NO_SWIPE) && !scrollsSideways(e.target);
+    if (!tracking) return;
+    sx = e.touches[0].clientX; sy = e.touches[0].clientY; st = performance.now();
+  }, { passive: true });
+  views.addEventListener('touchend', (e) => {
+    if (!tracking) return;
+    tracking = false;
+    const t = e.changedTouches[0];
+    const dx = t.clientX - sx, dy = t.clientY - sy;
+    if (performance.now() - st > 700 || Math.abs(dx) < 70 || Math.abs(dx) < 2 * Math.abs(dy)) return;
+    if (dx < 0 && at < panels.length - 1) show(at + 1);
+    else if (dx > 0 && at > 0) show(at - 1);
+  }, { passive: true });
+  views.addEventListener('touchcancel', () => { tracking = false; }, { passive: true });
+})();
