@@ -290,6 +290,7 @@
 .sys-link--mantaRemora { grid-area: l3; }
 
 .sys-node {
+  align-self: stretch;     /* boxes in one row share a height, so their tops and bottoms line up */
   border: 1.5px solid var(--text);
   border-radius: 6px;
   background: #FBFAF7;
