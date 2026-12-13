@@ -928,7 +928,8 @@ body.intro-active { overflow: hidden; background: var(--hero-bg); }
 /* Manta viewers only: on touch screens RESET gets an invisible tap area
    44px tall around it. It looks the same. */
 @media (pointer: coarse) {
-  .card-viewer--navy .av-reset::before { content: ''; position: absolute; inset: -9px -7px; }
+  .card-viewer--navy .av-reset::before,
+  .card-viewer--bare .av-reset::before { content: ''; position: absolute; inset: -9px -7px; }
 }
 
 /* ── Firmware panel (charcoal) text + interactive flight chart ── */
@@ -1332,42 +1333,69 @@ body.intro-active { overflow: hidden; background: var(--hero-bg); }
 }
 
 /* The ground station card with the spinning 3D Manta board (.soon-card--board).
-   The text runs across the top and the three pictures sit under it in one row
-   at the same height, so their captions line up. They go in the same order as
+   Laid out like the card was before the board: the text on the left and the
+   pictures on the right, both centered up and down. The three pictures sit in
+   one row at the same height, so their captions line up, in the same order as
    the ground station page: Manta, Remora, then the board. Each picture's share
    of the row matches its width-to-height ratio (Manta 1.3928, Remora 0.9569,
-   board viewer 3:2 = 1.5, 3.8497 in all), and the row is never wider than the
-   three at --soon-fig-h. From 1000px up the text splits in two (title, meta
-   and link on the left, list on the right) to keep the card short. On phones
-   three across would be about 70px tall, so the board gets its own row under
-   the two drawings. The board's viewer is the same .card-viewer as the
-   Dogtooth one, with the navy box (.card-viewer--navy). */
+   board 3:2 = 1.5, 3.8497 in all), and the row is never wider than the three
+   at --soon-fig-h.
+   The board has no box. Like the two drawings, it sits straight on the card,
+   so all three read as one set. It keeps the Dogtooth viewer's controls
+   (drag, zoom, RESET, the drag hint, the progress bar) and lighting, with the
+   hint and RESET in light colors for the cream card (.card-viewer--bare).
+   The text is a step smaller than it was, so the four lines fit beside the
+   pictures and the card stays about as tall as it was before the board.
+   Below 1100px the text goes on top and the pictures under it, still three
+   across. On phones three across would be about 70px tall, so the board gets
+   its own row under the two drawings. */
 .soon-card--board {
-  grid-template-columns: minmax(0, 1fr);
-  row-gap: 1.75rem;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2.25fr);
+  column-gap: clamp(2rem, 3.5vw, 3rem);
   --soon-fig-h: 215px;
-  --soon-fig-gap: 2rem;
+  --soon-fig-gap: 1.5rem;
 }
+.soon-card--board .soon-status { font-size: 0.82rem; margin-bottom: 0.75rem; }
+.soon-card--board .soon-codename { font-size: 1.02rem; }
+.soon-card--board .soon-title { font-size: 1.08rem; margin-bottom: 0.3rem; }
+.soon-card--board .soon-meta { font-size: 0.8rem; margin-bottom: 0.85rem; }
+.soon-card--board .soon-list { font-size: 0.85rem; line-height: 1.5; text-wrap: pretty; }   /* pretty: no one-word last lines */
+.soon-card--board .soon-list li + li { margin-top: 0.4rem; }
+.soon-card--board .soon-link-row { margin-top: 0.95rem; }
+.soon-card--board .soon-link { font-size: 0.85rem; }
 .soon-card--board .soon-figs {
   max-width: calc(var(--soon-fig-h) * 3.8497 + 2 * var(--soon-fig-gap));
   align-items: flex-start;
 }
+.soon-card--board .soon-fig-cap { font-size: 0.8rem; margin-top: 0.55rem; }
 .soon-fig--board { flex: 1.5 1 0px; }
 .soon-fig--board .card-frame { aspect-ratio: 3 / 2; }
-@media (min-width: 1000px) {
-  .soon-card--board .soon-text {
-    display: grid;
-    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
-    grid-template-rows: auto auto auto 1fr;
-    column-gap: clamp(1.5rem, 3vw, 2.5rem);
-  }
-  .soon-card--board .soon-text > * { grid-column: 1; }
-  .soon-card--board .soon-list { grid-column: 2; grid-row: 1 / span 4; }
-  .soon-card--board .soon-meta { margin-bottom: 0.85rem; }
-  .soon-card--board .soon-link-row { margin-top: 0; }
+
+/* The board's viewer with no box: no fill, no border, no corner marks */
+.card-viewer.card-viewer--bare { background: transparent; border-color: transparent; }
+.card-viewer--bare .board-viewer { background-color: transparent; --poster-color: transparent; }
+/* The hint moves to the top-left corner, across from RESET. With no box,
+   a hint in the bottom corner sat on the board's front edge. */
+.card-viewer--bare .av-hint {
+  top: 0.7rem;
+  bottom: auto;
+  left: 0.7rem;
+  color: var(--text-dim);
+  background: rgba(243,241,236,0.85);
+  border-color: var(--border);
 }
-@media (max-width: 900px) {
-  .soon-card--board { row-gap: 1.5rem; --soon-fig-gap: 1.25rem; }
+.card-viewer--bare .av-reset {
+  color: var(--gold-text);
+  background: rgba(243,241,236,0.85);
+  border-color: var(--gold-border);
+}
+.card-viewer--bare .av-reset:hover { background: var(--gold-dim); border-color: var(--gold-text); }
+.card-viewer--bare .av-reset:focus-visible { outline-color: var(--gold-text); }
+.card-viewer--bare .av-progress-fill { background: var(--gold-text); }
+
+@media (max-width: 1099px) {
+  .soon-card--board { grid-template-columns: minmax(0, 1fr); row-gap: 1.25rem; --soon-fig-h: 195px; --soon-fig-gap: 1.25rem; }
+  .soon-card--board .soon-list { max-width: 40rem; }
 }
 @media (max-width: 640px) {
   .soon-card--board .soon-figs { flex-wrap: wrap; max-width: none; row-gap: 1.25rem; --soon-fig-gap: 0.75rem; }

@@ -35,7 +35,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Funnel+Sans:wght@400;500;600&family=Space+Grotesk:wght@700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=38">
+  <link rel="stylesheet" href="css/style.css?v=39">
 </head>
 <body>
   <script>if ('scrollRestoration' in history) history.scrollRestoration = 'manual'; window.scrollTo(0, 0);</script>
@@ -136,10 +136,11 @@
     <!-- ── COMING SOON (inside the Projects band, above the panels) ──
          No visible title, since the card shows its own status. One full-width
          card (.soon-card--wide) for the ground station, Manta and Remora
-         together. It holds three things: the text, the spinning 3D Manta board
-         and the two drawings (Manta and Remora). On wide screens the text sits
-         over the drawings on the left and the board fills the right. Below
-         900px they stack: text, board, drawings. The row could still hold more
+         together. It holds the text and three pictures: the Manta drawing, the
+         Remora drawing and the spinning 3D Manta board, in one row with their
+         captions lined up. On wide screens the text sits on the left and the
+         pictures on the right. Below 1100px the text goes on top. On phones
+         the board gets its own row under the drawings. The row could still hold more
          cards later, and then it would scroll sideways when the visitor scrolls
          it (trackpad or Shift+wheel while over it).
          The bullets, the board's model, poster and alt text come from
@@ -174,16 +175,14 @@
               <figcaption class="soon-fig-cap"><span class="soon-dot" aria-hidden="true"></span>REMORA</figcaption>
             </figure>
             <!-- The 3D Manta board, last of the three pictures. Same viewer as the
-                 Dogtooth board further down (frame, corner marks, drag hint, RESET,
-                 progress bar, lighting), with the navy box. The model, poster and
-                 camera come from js/manta-data.js through js/board-viewers.js. It
-                 only loads when it gets near the screen (loading="lazy"). -->
+                 Dogtooth board further down (drag, zoom, drag hint, RESET,
+                 progress bar, lighting), but with no box around it, so it sits on
+                 the card like the two drawings (.card-viewer--bare). The model,
+                 poster and camera come from js/manta-data.js through
+                 js/board-viewers.js. It only loads when it gets near the screen
+                 (loading="lazy"). -->
             <figure class="soon-fig soon-fig--board">
-              <div class="card-frame card-viewer card-viewer--navy">
-                <span class="hero-corner tl" aria-hidden="true"></span>
-                <span class="hero-corner tr" aria-hidden="true"></span>
-                <span class="hero-corner bl" aria-hidden="true"></span>
-                <span class="hero-corner br" aria-hidden="true"></span>
+              <div class="card-frame card-viewer card-viewer--bare">
                 <model-viewer
                   class="board-viewer"
                   data-board="manta"
