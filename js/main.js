@@ -434,8 +434,18 @@ document.querySelectorAll('model-viewer.board-viewer').forEach(function (mv) {
   const fill     = mv.querySelector('.av-progress-fill');
   const resetBtn = mv.querySelector('.av-reset');
 
-  const DEFAULT_ORBIT = mv.getAttribute('camera-orbit');
-  const DEFAULT_FOV   = mv.getAttribute('field-of-view');
+  let DEFAULT_ORBIT  = mv.getAttribute('camera-orbit');
+  let DEFAULT_FOV    = mv.getAttribute('field-of-view');
+  let DEFAULT_TARGET = mv.getAttribute('camera-target');
+  /* js/board-viewers.js runs after this and sets the Manta viewers' starting
+     camera from js/manta-data.js, so read it again once the model has loaded
+     (before anyone can drag it). Dogtooth's attributes never change, so its
+     values stay the same. */
+  mv.addEventListener('load', () => {
+    DEFAULT_ORBIT  = mv.getAttribute('camera-orbit');
+    DEFAULT_FOV    = mv.getAttribute('field-of-view');
+    DEFAULT_TARGET = mv.getAttribute('camera-target');
+  }, { once: true });
 
   /* Reduced motion: no auto-rotate, no camera easing. */
   if (REDUCED) {
@@ -472,6 +482,7 @@ document.querySelectorAll('model-viewer.board-viewer').forEach(function (mv) {
       e.preventDefault();
       mv.setAttribute('camera-orbit', DEFAULT_ORBIT);
       mv.setAttribute('field-of-view', DEFAULT_FOV);
+      if (DEFAULT_TARGET) mv.setAttribute('camera-target', DEFAULT_TARGET);
       if (REDUCED && typeof mv.jumpCameraToGoal === 'function') mv.jumpCameraToGoal();
     });
   }

@@ -3,13 +3,16 @@
    decoder at our own copy (its default decoder URL is a dead CDN path), and gives
    every <model-viewer data-board="..."> its model, poster and lighting:
      data-board="dogtooth"  the avionics board, exactly as before (js/board-look.js)
-     data-board="manta"     the Manta ground station board: model, poster and alt
-                            text from js/manta-data.js, lighting from MANTA_LOOK
+     data-board="manta"     the Manta ground station board: model, poster, alt
+                            text and starting camera from js/manta-data.js,
+                            lighting from MANTA_LOOK
    The drag hint, RESET button, progress bar and wheel handling for every viewer
-   are in js/main.js (AVIONICS 3D VIEWER). No third-party CDN at runtime. */
+   are in js/main.js (AVIONICS 3D VIEWER). RESET goes back to the camera set
+   here, because js/main.js reads it again when the model loads. No third-party
+   CDN at runtime. */
 import './vendor/model-viewer-4.3.1.min.js';
 import { applyLookToModelViewer, MANTA_LOOK } from './board-look.js?v=2';
-import { MANTA, siteUrl } from './manta-data.js?v=1';
+import { MANTA, siteUrl } from './manta-data.js?v=2';
 
 await customElements.whenDefined('model-viewer');
 const MV = customElements.get('model-viewer');
@@ -17,6 +20,12 @@ MV.meshoptDecoderLocation = new URL('./vendor/meshopt_decoder.js', import.meta.u
 
 for (const mv of document.querySelectorAll('model-viewer[data-board]')) {
   if (mv.dataset.board === 'manta') {
+    const cam = MANTA.model.camera;
+    mv.setAttribute('camera-orbit', cam.orbit);
+    mv.setAttribute('camera-target', cam.target);
+    mv.setAttribute('field-of-view', cam.fieldOfView);
+    mv.setAttribute('min-camera-orbit', cam.minOrbit);
+    mv.setAttribute('max-camera-orbit', cam.maxOrbit);
     mv.setAttribute('poster', siteUrl(MANTA.model.poster));
     mv.setAttribute('alt', MANTA.model.alt);
     applyLookToModelViewer(mv, MANTA_LOOK, siteUrl(MANTA.model.src));

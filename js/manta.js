@@ -1,20 +1,19 @@
 /* ============================================================
-   MANTA BOARD: page code
+   MANTA: page code
    Fills in every [data-manta] spot on the page from js/manta-data.js. It holds
    no Manta facts of its own, so new specs, text or images only need changes in
    the data file and the image folder.
 
    Spots it knows (all optional, so one file serves both pages):
-     card-bullets  home page card list
-     title, subtitle, overview, status
-     layers, closeups, assembly   image switchers (one component, three uses)
-     diagram       data flow diagram (inline SVG)
-     parts         parts table
+     card-bullets       home page card list
+     project-heading, project-text, system, status   the project overview
+     board-title, board-subtitle, board-overview      the board section intro
+     explorer           the tabbed board explorer (layers, nets, close-ups, assembly)
+     parts              the grouped parts list
    ============================================================ */
-import { MANTA, siteUrl } from './manta-data.js?v=1';
+import { MANTA, siteUrl } from './manta-data.js?v=2';
 
 const REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-const SVG_NS = 'http://www.w3.org/2000/svg';
 
 function el(tag, attrs = {}, ...kids) {
   const n = document.createElement(tag);
@@ -31,148 +30,239 @@ const spots = (name) => document.querySelectorAll(`[data-manta="${name}"]`);
 let uid = 0;
 const nextId = (p) => `${p}-${++uid}`;
 
+/* Text with links written [like this](path/from/site/root) */
+function rich(text) {
+  const out = [];
+  const re = /\[([^\]]+)\]\(([^)]+)\)/g;
+  let last = 0, m;
+  while ((m = re.exec(text))) {
+    if (m.index > last) out.push(document.createTextNode(text.slice(last, m.index)));
+    out.push(el('a', { class: 'gs-link', href: siteUrl(m[2]), text: m[1] }));
+    last = m.index + m[0].length;
+  }
+  if (last < text.length) out.push(document.createTextNode(text.slice(last)));
+  return out;
+}
+const paras = (list, cls) => list.map((t) => el('p', { class: cls }, ...rich(t)));
+
 /* ── Text ─────────────────────────────────────────────────── */
 spots('card-bullets').forEach((ul) => {
   ul.replaceChildren(...MANTA.homeCard.bullets.map((t) => el('li', { text: t })));
 });
-spots('title').forEach((n) => { n.textContent = MANTA.title; });
-spots('subtitle').forEach((n) => { n.textContent = MANTA.subtitle; });
-spots('overview').forEach((n) => {
-  n.replaceChildren(...MANTA.overview.map((t) => el('p', { text: t })));
-});
+spots('project-heading').forEach((n) => { n.textContent = MANTA.project.heading; });
+spots('project-text').forEach((n) => { n.replaceChildren(...paras(MANTA.project.text)); });
 spots('status').forEach((n) => {
-  n.replaceChildren(el('span', { class: 'soon-dot', 'aria-hidden': 'true' }), document.createTextNode(MANTA.status.text));
-  if (MANTA.status.placeholder) n.dataset.placeholder = 'true';
+  const s = MANTA.project.status;
+  n.replaceChildren(
+    el('span', { class: 'gs-status-label' }, el('span', { class: 'soon-dot', 'aria-hidden': 'true' }), document.createTextNode(s.label)),
+    el('span', { class: 'gs-status-text', text: s.text }));
+  if (s.placeholder) n.dataset.placeholder = 'true';
 });
-for (const key of ['layers', 'closeups', 'assembly', 'diagram', 'parts']) {
-  spots(key + '-heading').forEach((n) => { n.textContent = MANTA[key].heading; });
-  spots(key + '-intro').forEach((n) => { n.textContent = MANTA[key].intro || MANTA[key].caption || ''; });
-}
+spots('board-title').forEach((n) => { n.textContent = MANTA.board.title; });
+spots('board-subtitle').forEach((n) => { n.textContent = MANTA.board.subtitle; });
+spots('board-overview').forEach((n) => { n.replaceChildren(...paras(MANTA.board.overview)); });
+spots('parts-heading').forEach((n) => { n.textContent = MANTA.parts.heading; });
 
-/* ── Image switcher ───────────────────────────────────────────
-   A stage with two stacked <img>s and a panel of buttons. Picking a view or a
-   variant (colors, or components on and off) loads the new picture into the
-   hidden <img>, waits until it is decoded, then fades it in over the old one.
-   Every picture in one switcher has the same pixel size, so nothing moves.
-   Buttons are real <button>s with aria-pressed, so Tab, Enter and Space work.
-   A variant a view doesn't come in is a disabled button, with a note. */
-function buildSwitcher(root, cfg) {
-  const views = new Map();
-  cfg.groups.forEach((g) => g.views.forEach((v) => views.set(v.id, v)));
-  const files = (key) => cfg.widths.map((w) => [siteUrl(`${cfg.folder}${key}-${w}.webp`), w]);
-  const srcset = (key) => files(key).map(([u, w]) => `${u} ${w}w`).join(', ');
-  const largest = (key) => files(key).at(-1)[0];
-  const altFor = (view, variant) => (typeof view.alt === 'string' ? view.alt : view.alt[variant]);
+/* ── System diagram ───────────────────────────────────────────
+   Plain HTML boxes and CSS arrows, so the text is real text at real sizes on
+   every screen. css/ground-station.css places the pieces: a row with Remora
+   under Manta on wide screens, a column with the laptop and Remora side by
+   side on phones. The DOM order reads as sentences for screen readers. */
+spots('system').forEach((fig) => {
+  const { nodes, links, label } = MANTA.project.system;
+  const node = (key) => {
+    const d = nodes[key];
+    return el('div', { class: `sys-node sys-node--${key}` + (d.kind ? ` sys-node--${d.kind}` : '') },
+      el('p', { class: 'sys-title', text: d.title }),
+      el('p', { class: 'sys-text' }, ...rich(d.text)));
+  };
+  const link = (key, from, to) => el('div', { class: `sys-link sys-link--${key}` },
+    el('span', { class: 'sys-label' },
+      el('span', { class: 'sr-only', text: `${nodes[from].title} to ${nodes[to].title} over ` }),
+      document.createTextNode(links[key])),
+    el('span', { class: 'sys-arrow', 'aria-hidden': 'true' }));
+  fig.setAttribute('aria-label', label);
+  fig.replaceChildren(el('div', { class: 'sys' },
+    node('rocket'), link('rocketManta', 'rocket', 'manta'), node('manta'),
+    link('mantaLaptop', 'manta', 'laptop'), node('laptop'),
+    link('mantaRemora', 'manta', 'remora'), node('remora')));
+});
 
-  let viewId = views.has(cfg.defaultView) ? cfg.defaultView : views.keys().next().value;
-  let wanted = cfg.defaultVariant;     // the variant the visitor last picked
+/* ── Board explorer ───────────────────────────────────────────
+   Tabs along the top (Layers, Nets, Close-ups, Assembly), then one picture box
+   with the controls beside it (under it on narrow screens): the views of the
+   current tab, its variant switch (colors, or with and without parts) and a
+   one-line caption.
+
+   The picture box keeps one shape for every tab. It holds two stacked <img>s:
+   a new picture loads into the hidden one, and fades in over the old one once
+   it is decoded, so the box never goes blank and nothing moves.
+
+   Tabs follow the usual tab keys (Left, Right, Home, End). Views and variants
+   are real <button>s with aria-pressed, so Tab, Enter and Space work. A
+   variant a view doesn't come in is a disabled button, with a note saying
+   why. The last view of each tab and the last color picked are remembered. */
+function buildExplorer(root, cfg) {
+  const tabs = cfg.tabs.map((t) => ({ ...t, views: t.views.filter((v) => !v.hidden) }));
+  const tabById = new Map(tabs.map((t) => [t.id, t]));
+  const viewOf = {};                       // last view per tab
+  tabs.forEach((t) => { viewOf[t.id] = t.views.some((v) => v.id === t.defaultView) ? t.defaultView : t.views[0].id; });
+  const familyOf = (t) => t.variants.map((v) => v.id).join('|');
+  const wanted = {};                       // last variant picked, per family (colors, parts)
+  tabs.forEach((t) => { if (!(familyOf(t) in wanted)) wanted[familyOf(t)] = t.defaultVariant; });
+  let tabId = tabs[0].id;
   let seq = 0;
 
-  /* Stage */
-  const stage = el('div', { class: 'sw-stage' + (cfg.fit ? ' sw-stage--' + cfg.fit : '') });
-  stage.style.aspectRatio = `${cfg.size[0]} / ${cfg.size[1]}`;
+  const files = (t, key) => t.widths.map((w) => [siteUrl(`${t.folder}${key}-${w}.webp`), w]);
+  const srcset = (t, key) => files(t, key).map(([u, w]) => `${u} ${w}w`).join(', ');
+  const largest = (t, key) => files(t, key).at(-1)[0];
+  const SIZES = '(max-width: 900px) calc(100vw - 2.5rem), (max-width: 1240px) 62vw, 840px';
+  const altFor = (view, variant) => (typeof view.alt === 'string' ? view.alt : view.alt[variant]);
+  const findView = (t, id) => t.views.find((v) => v.id === id);
+  const variantFor = (t, view) => {
+    const want = wanted[familyOf(t)];
+    return view.images[want] ? want : t.variants.map((v) => v.id).find((id) => view.images[id]);
+  };
+
+  /* Tabs */
+  const headingId = nextId('ex-title');
+  const panelId = nextId('ex-panel');
+  const tablist = el('div', { class: 'ex-tabs', role: 'tablist', 'aria-labelledby': headingId });
+  const tabButtons = new Map();
+  tabs.forEach((t) => {
+    const b = el('button', { type: 'button', role: 'tab', class: 'ex-tab', id: nextId('ex-tab'),
+      'aria-controls': panelId, 'aria-selected': 'false', tabindex: '-1', text: t.label });
+    b.addEventListener('click', () => selectTab(t.id));
+    b.addEventListener('pointerenter', () => preload(t));
+    b.addEventListener('focus', () => preload(t));
+    tabButtons.set(t.id, b);
+    tablist.append(b);
+  });
+  tablist.addEventListener('keydown', (e) => {
+    const ids = tabs.map((t) => t.id);
+    let i = ids.indexOf(tabId);
+    if (e.key === 'ArrowRight') i = (i + 1) % ids.length;
+    else if (e.key === 'ArrowLeft') i = (i - 1 + ids.length) % ids.length;
+    else if (e.key === 'Home') i = 0;
+    else if (e.key === 'End') i = ids.length - 1;
+    else return;
+    e.preventDefault();
+    selectTab(ids[i]);
+    tabButtons.get(ids[i]).focus();
+  });
+
+  /* Picture box */
+  const stage = el('div', { class: 'ex-stage' });
+  stage.style.aspectRatio = `${cfg.aspect[0]} / ${cfg.aspect[1]}`;
   stage.style.background = cfg.background;
   ['tl', 'tr', 'bl', 'br'].forEach((c) => stage.append(el('span', { class: 'hero-corner ' + c, 'aria-hidden': 'true' })));
-  const imgs = [0, 1].map(() => el('img', { class: 'sw-img', decoding: 'async', width: cfg.size[0], height: cfg.size[1], alt: '' }));
+  const imgs = [0, 1].map(() => el('img', { class: 'ex-img', decoding: 'async', alt: '' }));
   imgs.forEach((i) => stage.append(i));
 
-  /* Panel */
-  const panel = el('div', { class: 'sw-panel' });
-  const viewButtons = new Map();
-  cfg.groups.forEach((g) => {
-    const labelId = nextId('sw-label');
-    const row = el('div', { class: 'sw-buttons' });
-    g.views.forEach((v) => {
-      const b = el('button', { type: 'button', class: 'sw-btn', 'aria-pressed': 'false', 'data-view': v.id, text: v.label });
-      b.addEventListener('click', () => show(v.id, null));
-      b.addEventListener('pointerenter', () => preload(v.id));
-      b.addEventListener('focus', () => preload(v.id));
-      viewButtons.set(v.id, b);
-      row.append(b);
-    });
-    panel.append(el('div', { class: 'sw-group', role: 'group', 'aria-labelledby': labelId },
-      el('p', { class: 'sw-group-label', id: labelId, text: g.label }), row));
-  });
+  /* Controls: views, variant switch, caption */
+  const viewsRow = el('div', { class: 'ex-views', role: 'group', 'aria-label': 'Views' });
+  const varLabelId = nextId('ex-varlabel');
+  const varLabel = el('p', { class: 'ex-label', id: varLabelId });
+  const varRow = el('div', { class: 'ex-seg' });
+  const note = el('p', { class: 'ex-note', hidden: true });
+  const caption = el('p', { class: 'ex-caption', 'aria-live': 'polite' });
+  const controls = el('div', { class: 'ex-controls' },
+    viewsRow,
+    el('div', { class: 'ex-variant', role: 'group', 'aria-labelledby': varLabelId }, varLabel, varRow, note),
+    caption);
+  const panel = el('div', { class: 'ex-panel', id: panelId, role: 'tabpanel' }, stage, controls);
 
-  const varLabelId = nextId('sw-label');
-  const varRow = el('div', { class: 'sw-buttons sw-seg' });
-  const varButtons = new Map();
-  cfg.variants.forEach((v) => {
-    const b = el('button', { type: 'button', class: 'sw-btn', 'aria-pressed': 'false', text: v.label });
-    b.addEventListener('click', () => show(viewId, v.id));
-    b.addEventListener('pointerenter', () => preload(viewId, v.id));
-    varButtons.set(v.id, b);
-    varRow.append(b);
-  });
-  const note = el('p', { class: 'sw-note', hidden: true });
-  panel.append(el('div', { class: 'sw-group', role: 'group', 'aria-labelledby': varLabelId },
-    el('p', { class: 'sw-group-label', id: varLabelId, text: cfg.variantLabel }), varRow, note));
+  root.classList.add('ex');
+  root.replaceChildren(
+    el('div', { class: 'ex-head' },
+      el('h3', { class: 'gs-sub-title', id: headingId, text: cfg.heading }),
+      cfg.intro ? el('p', { class: 'gs-sub-intro', text: cfg.intro }) : null),
+    tablist, panel);
 
-  let chips = null;
-  if (cfg.layerNames) {
-    const chipsLabel = nextId('sw-label');
-    chips = el('ul', { class: 'sw-layers', 'aria-labelledby': chipsLabel });
-    panel.append(el('div', { class: 'sw-group' },
-      el('p', { class: 'sw-group-label', id: chipsLabel, text: 'Showing' }), chips));
-  }
-  const caption = el('p', { class: 'sw-caption', 'aria-live': 'polite' });
-  panel.append(caption);
-
-  root.replaceChildren(el('div', { class: 'sw' }, stage, panel));
-
-  function variantFor(view, want) {
-    if (view.images[want]) return want;
-    return cfg.variants.map((v) => v.id).find((id) => view.images[id]);
-  }
-
-  function preload(id, want = wanted) {
-    const view = views.get(id);
-    const key = view.images[variantFor(view, want)];
+  function preload(t, viewId = viewOf[t.id], pick) {
+    const view = findView(t, viewId);
+    const variant = pick || variantFor(t, view);
+    const key = view.images[variant];
+    if (!key) return;
     const i = new Image();
-    i.sizes = cfg.sizes;
-    i.srcset = srcset(key);
+    i.sizes = SIZES;
+    i.srcset = srcset(t, key);
   }
 
-  function updateControls(view, variant) {
-    viewButtons.forEach((b, id) => b.setAttribute('aria-pressed', String(id === view.id)));
-    const have = cfg.variants.filter((v) => view.images[v.id]);
-    varButtons.forEach((b, id) => {
+  /* Rebuild the view buttons and the variant switch for the current tab */
+  function buildControls(t) {
+    viewsRow.replaceChildren(...t.views.map((v) => {
+      const b = el('button', { type: 'button', class: 'ex-btn', 'aria-pressed': 'false', 'data-view': v.id, text: v.label });
+      b.addEventListener('click', () => show(v.id, null));
+      b.addEventListener('pointerenter', () => preload(t, v.id));
+      b.addEventListener('focus', () => preload(t, v.id));
+      return b;
+    }));
+    varLabel.textContent = t.variantLabel;
+    varRow.replaceChildren(...t.variants.map((v) => {
+      const b = el('button', { type: 'button', class: 'ex-btn', 'aria-pressed': 'false', 'data-variant': v.id, text: v.label });
+      b.addEventListener('click', () => show(viewOf[tabId], v.id));
+      b.addEventListener('pointerenter', () => preload(t, viewOf[tabId], v.id));
+      return b;
+    }));
+  }
+
+  function updateControls(t, view, variant) {
+    viewsRow.querySelectorAll('.ex-btn').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.view === view.id)));
+    varRow.querySelectorAll('.ex-btn').forEach((b) => {
+      const id = b.dataset.variant;
       b.setAttribute('aria-pressed', String(id === variant));
       b.disabled = !view.images[id];
+      if (b.disabled) b.setAttribute('aria-describedby', noteId); else b.removeAttribute('aria-describedby');
     });
-    if (have.length === 1 && cfg.variants.length > 1) {
-      note.textContent = `This view only comes in ${have[0].label.toLowerCase()}.`;
+    const have = t.variants.filter((v) => view.images[v.id]);
+    if (have.length < t.variants.length) {
+      note.textContent = t.oneVariantNote || `This view only comes as ${have.map((v) => v.label.toLowerCase()).join(' and ')}.`;
       note.hidden = false;
     } else {
       note.hidden = true;
     }
-    if (chips) {
-      chips.replaceChildren(...cfg.layerNames.map((l) => {
-        const state = (view.layers && view.layers[l.id]) || 'off';
-        const word = { on: 'on', dim: 'dimmed', off: 'off' }[state];
-        return el('li', { class: 'sw-chip is-' + state }, document.createTextNode(l.label),
-          el('span', { class: 'sr-only', text: `, ${word}` }));
-      }));
-    }
     caption.textContent = view.caption;
   }
+  const noteId = nextId('ex-note');
+  note.id = noteId;
 
-  async function show(id, pick) {
-    if (pick) wanted = pick;
-    const view = views.get(id);
-    const variant = variantFor(view, wanted);
-    viewId = id;
-    updateControls(view, variant);
+  function selectTab(id) {
+    if (id === tabId && tabButtons.get(id).getAttribute('aria-selected') === 'true') return;
+    tabId = id;
+    tabButtons.forEach((b, tid) => {
+      const on = tid === id;
+      b.setAttribute('aria-selected', String(on));
+      b.tabIndex = on ? 0 : -1;
+    });
+    panel.setAttribute('aria-labelledby', tabButtons.get(id).id);
+    buildControls(tabById.get(id));
+    show(viewOf[id], null);
+  }
+
+  async function show(viewId, pick) {
+    const t = tabById.get(tabId);
+    if (pick) wanted[familyOf(t)] = pick;
+    const view = findView(t, viewId);
+    const variant = variantFor(t, view);
+    viewOf[t.id] = viewId;
+    updateControls(t, view, variant);
     const key = view.images[variant];
     const token = ++seq;
     const cur = imgs.find((i) => i.classList.contains('is-on')) || imgs[1];
     const next = imgs.find((i) => i !== cur);
-    if (cur.dataset.key === key) return;
+    // Keys are only unique inside a tab (the layer view and the close-up of
+    // the regulators are both "power-classic"), so the tab is part of it
+    const tagged = `${t.id}:${key}`;
+    if (cur.dataset.key === tagged) return;
     stage.setAttribute('aria-busy', 'true');
-    next.dataset.key = key;
-    next.sizes = cfg.sizes;
-    next.srcset = srcset(key);
-    next.src = largest(key);
+    next.dataset.key = tagged;
+    next.style.objectFit = t.fit || 'contain';
+    next.width = t.size[0];
+    next.height = t.size[1];
+    next.sizes = SIZES;
+    next.srcset = srcset(t, key);
+    next.src = largest(t, key);
     next.alt = altFor(view, variant);
     try { await next.decode(); } catch (e) { /* show it anyway */ }
     if (token !== seq) return;      // a newer click won
@@ -183,138 +273,63 @@ function buildSwitcher(root, cfg) {
     cur.alt = '';
     stage.setAttribute('aria-busy', 'false');
     // The other variant of this view is likely next, so fetch it quietly
-    cfg.variants.forEach((v) => { if (v.id !== variant && view.images[v.id]) preload(id, v.id); });
+    t.variants.forEach((v) => { if (v.id !== variant && view.images[v.id]) preload(t, viewId, v.id); });
   }
 
-  /* The first picture loads lazily, like any image below the fold */
-  const first = views.get(viewId);
-  const firstVariant = variantFor(first, wanted);
-  const firstKey = first.images[firstVariant];
+  /* First picture: lazy, like any image below the fold */
+  const t0 = tabs[0];
+  tabButtons.get(t0.id).setAttribute('aria-selected', 'true');
+  tabButtons.get(t0.id).tabIndex = 0;
+  panel.setAttribute('aria-labelledby', tabButtons.get(t0.id).id);
+  buildControls(t0);
+  const v0 = findView(t0, viewOf[t0.id]);
+  const var0 = variantFor(t0, v0);
+  const key0 = v0.images[var0];
   imgs[0].loading = 'lazy';         // set before the source, so the browser never starts it early
-  Object.assign(imgs[0], { sizes: cfg.sizes, srcset: srcset(firstKey), src: largest(firstKey), alt: altFor(first, firstVariant) });
-  imgs[0].dataset.key = firstKey;
+  Object.assign(imgs[0], { width: t0.size[0], height: t0.size[1], sizes: SIZES, srcset: srcset(t0, key0), src: largest(t0, key0), alt: altFor(v0, var0) });
+  imgs[0].style.objectFit = t0.fit || 'contain';
+  imgs[0].dataset.key = `${t0.id}:${key0}`;
   imgs[0].classList.add('is-on');
   imgs[1].setAttribute('aria-hidden', 'true');
-  updateControls(first, firstVariant);
+  updateControls(t0, v0, var0);
   imgs[0].addEventListener('load', () => {
-    cfg.variants.forEach((v) => { if (v.id !== firstVariant && first.images[v.id]) preload(viewId, v.id); });
+    t0.variants.forEach((v) => { if (v.id !== var0 && v0.images[v.id]) preload(t0, v0.id, v.id); });
   }, { once: true });
-  if (REDUCED) root.classList.add('sw-reduced');
+  if (REDUCED) root.classList.add('ex-reduced');
 }
-spots('layers').forEach((n) => buildSwitcher(n, MANTA.layers));
-spots('closeups').forEach((n) => buildSwitcher(n, MANTA.closeups));
-spots('assembly').forEach((n) => buildSwitcher(n, MANTA.assembly));
+spots('explorer').forEach((n) => buildExplorer(n, MANTA.explorer));
 
-/* ── Data flow diagram ────────────────────────────────────────
-   Drawn as inline SVG from MANTA.diagram. Wide screens get the left-to-right
-   layout with every link labeled. Phones get the top-to-bottom layout without
-   link labels, and the plain sentences in steps show under it instead. */
-function svg(tag, attrs = {}) {
-  const n = document.createElementNS(SVG_NS, tag);
-  for (const [k, v] of Object.entries(attrs)) if (v != null) n.setAttribute(k, v);
-  return n;
-}
-function drawDiagram(fig, layout) {
-  const d = MANTA.diagram;
-  const wide = layout === 'wide';
-  const VB = wide ? [960, 520] : [360, 600];
-  const nodes = new Map(d.nodes.map((n) => {
-    const [x, y] = n[layout];
-    const w = wide ? (n.kind === 'main' ? 170 : 150) : (n.kind === 'main' ? 140 : 104);
-    const h = n.sub ? (wide ? 58 : 52) : (wide ? 46 : 42);
-    return [n.id, { ...n, x, y, w, h }];
-  }));
-  const titleId = nextId('dg-title');
-  const descId = nextId('dg-desc');
-  const root = svg('svg', { viewBox: `0 0 ${VB[0]} ${VB[1]}`, class: 'dg dg--' + layout, role: 'img', 'aria-labelledby': wide ? `${titleId} ${descId}` : titleId });
-  const t = svg('title', { id: titleId }); t.textContent = d.heading;
-  const ds = svg('desc', { id: descId }); ds.textContent = d.steps.join(' ');
-  root.append(t, ds);
-
-  /* Where the line from inside a box toward (tx, ty) leaves the box */
-  const exit = (b, tx, ty) => {
-    const dx = tx - b.x, dy = ty - b.y;
-    if (!dx && !dy) return [b.x, b.y];
-    const s = Math.min(dx ? (b.w / 2 + 3) / Math.abs(dx) : Infinity, dy ? (b.h / 2 + 3) / Math.abs(dy) : Infinity);
-    return [b.x + dx * s, b.y + dy * s];
-  };
-  const links = svg('g', { class: 'dg-links' });
-  const labels = svg('g', { class: 'dg-labels' });
-  d.links.forEach((l) => {
-    const a = nodes.get(l.from), b = nodes.get(l.to);
-    if (!a || !b) return;
-    const via = (l.via && l.via[layout]) || [];
-    const pts = [[a.x, a.y], ...via, [b.x, b.y]];
-    pts[0] = exit(a, ...pts[1]);
-    pts[pts.length - 1] = exit(b, ...pts[pts.length - 2]);
-    links.append(svg('path', {
-      d: 'M' + pts.map((p) => p.map((v) => v.toFixed(1)).join(' ')).join(' L'),
-      class: 'dg-link' + (l.style === 'dashed' ? ' dg-link--dashed' : ''),
-      'marker-end': 'url(#dg-arrow-' + layout + ')',
-    }));
-    if (!wide || !l.label) return;
-    // Label on the middle of the longest straight piece
-    let best = 0, mid = pts[0];
-    for (let i = 1; i < pts.length; i++) {
-      const len = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
-      if (len > best) { best = len; mid = [(pts[i][0] + pts[i - 1][0]) / 2, (pts[i][1] + pts[i - 1][1]) / 2]; }
-    }
-    const lines = l.label.split('\n');
-    const lh = 16, padX = 7, padY = 4;
-    const w = Math.max(...lines.map((s) => s.length)) * 7.1 + padX * 2;
-    const h = lines.length * lh + padY * 2;
-    const g = svg('g', { class: 'dg-label' });
-    g.append(svg('rect', { x: mid[0] - w / 2, y: mid[1] - h / 2, width: w, height: h, rx: 4 }));
-    lines.forEach((s, i) => {
-      const tx = svg('text', { x: mid[0], y: mid[1] - h / 2 + padY + lh * (i + 0.78) });
-      tx.textContent = s;
-      g.append(tx);
-    });
-    labels.append(g);
-  });
-
-  const defs = svg('defs');
-  const marker = svg('marker', { id: 'dg-arrow-' + layout, viewBox: '0 0 10 10', refX: '9', refY: '5', markerWidth: '7', markerHeight: '7', orient: 'auto-start-reverse' });
-  marker.append(svg('path', { d: 'M0 0 L10 5 L0 10 z', class: 'dg-arrowhead' }));
-  defs.append(marker);
-  root.append(defs, links);
-
-  const boxes = svg('g', { class: 'dg-nodes' });
-  nodes.forEach((n) => {
-    const g = svg('g', { class: 'dg-node' + (n.kind ? ' dg-node--' + n.kind : '') });
-    g.append(svg('rect', { x: n.x - n.w / 2, y: n.y - n.h / 2, width: n.w, height: n.h, rx: 5 }));
-    const main = svg('text', { x: n.x, y: n.sub ? n.y - 3 : n.y + 5, class: 'dg-node-label' });
-    main.textContent = n.label;
-    g.append(main);
-    if (n.sub) {
-      const sub = svg('text', { x: n.x, y: n.y + 15, class: 'dg-node-sub' });
-      sub.textContent = n.sub;
-      g.append(sub);
-    }
-    boxes.append(g);
-  });
-  root.append(boxes, labels);
-  return root;
-}
-spots('diagram').forEach((fig) => {
-  const holder = el('div', { class: 'dg-holder' });
-  const steps = el('ol', { class: 'dg-steps' }, ...MANTA.diagram.steps.map((s) => el('li', { text: s })));
-  fig.replaceChildren(holder, steps);
-  const mq = window.matchMedia('(max-width: 700px)');
-  const render = () => {
-    holder.replaceChildren(drawDiagram(fig, mq.matches ? 'tall' : 'wide'));
-    fig.classList.toggle('dg-is-tall', mq.matches);
-  };
-  render();
-  mq.addEventListener('change', render);
-});
-
-/* ── Parts table ──────────────────────────────────────────── */
+/* ── Parts list ───────────────────────────────────────────────
+   One table per group. On phones the rows stack (part and count on one line,
+   what it does under it) and every group after the first folds away behind a
+   "Show all parts" button. On wider screens the button is hidden and every
+   group shows. */
 spots('parts').forEach((n) => {
-  const head = el('tr', {}, el('th', { scope: 'col', text: 'Part' }), el('th', { scope: 'col', text: 'Qty' }), el('th', { scope: 'col', text: 'What it does' }));
-  const rows = MANTA.parts.rows.map((r) => el('tr', {},
-    el('th', { scope: 'row', class: 'gs-parts-part', text: r.part }),
-    el('td', { class: 'gs-parts-qty', text: String(r.qty) }),
-    el('td', { class: 'gs-parts-what', text: r.what })));
-  n.replaceChildren(el('table', { class: 'gs-parts' }, el('thead', {}, head), el('tbody', {}, ...rows)));
+  const p = MANTA.parts;
+  const moreIds = [];
+  const groups = p.groups.map((g, gi) => {
+    const id = nextId('parts-group');
+    if (gi > 0) moreIds.push(id);
+    const titleId = nextId('parts-title');
+    const head = el('tr', {}, el('th', { scope: 'col', text: 'Part' }), el('th', { scope: 'col', text: 'Qty' }), el('th', { scope: 'col', text: 'What it does' }));
+    const rows = g.rows.map((r) => el('tr', {},
+      el('th', { scope: 'row', class: 'parts-part', text: r.part }),
+      el('td', { class: 'parts-qty', 'data-label': 'Qty', text: String(r.qty) }),
+      el('td', { class: 'parts-what', text: r.what })));
+    return el('div', { class: 'parts-group' + (gi > 0 ? ' parts-group--more' : ''), id },
+      el('h4', { class: 'parts-group-title', id: titleId, text: g.label }),
+      el('table', { class: 'parts-table', 'aria-labelledby': titleId }, el('thead', {}, head), el('tbody', {}, ...rows)));
+  });
+  const wrap = el('div', { class: 'parts is-collapsed' }, ...groups);
+  const kids = [p.intro ? el('p', { class: 'gs-sub-intro', text: p.intro }) : null, wrap];
+  if (moreIds.length) {
+    const btn = el('button', { type: 'button', class: 'parts-toggle', 'aria-expanded': 'false', 'aria-controls': moreIds.join(' '), text: p.showAll });
+    btn.addEventListener('click', () => {
+      const open = wrap.classList.toggle('is-collapsed') === false;
+      btn.setAttribute('aria-expanded', String(open));
+      btn.textContent = open ? p.showFewer : p.showAll;
+    });
+    kids.push(btn);
+  }
+  n.replaceChildren(...kids.filter(Boolean));
 });

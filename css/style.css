@@ -1341,7 +1341,7 @@ body.intro-active { overflow: hidden; background: var(--hero-bg); }
 .soon-card--board .soon-text { grid-area: text; align-self: end; }
 .soon-card--board .soon-figs { grid-area: figs; align-self: start; margin-inline: 0; }
 .soon-board { grid-area: board; min-width: 0; }
-.soon-board .card-frame { max-width: 460px; margin: 0 auto; }
+.soon-board .card-frame { max-width: 460px; margin: 0 auto; aspect-ratio: 3 / 2; }
 @media (max-width: 900px) {
   .soon-card--board {
     grid-template-columns: minmax(0, 1fr);

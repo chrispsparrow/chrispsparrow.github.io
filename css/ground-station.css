@@ -136,7 +136,7 @@
   .gs-nav-hero .nav-links a.nav-resume:hover { background: rgba(244,242,237,0.12); border-color: var(--hero-text); }
 }
 
-/* ── 2 and 3. Manta and Remora ─────────────────────────────── */
+/* ── 3 and 4. Manta and Remora ─────────────────────────────── */
 /* An inline link underlined in the salmon accent, like the card's .soon-link */
 .gs-link {
   color: var(--text);
@@ -155,7 +155,6 @@
    (.gs-part--flip) on the right. Manta comes straight after the hero, so it
    gets more room on top. */
 .gs-part { padding: 2.5rem 0; }
-.gs-hero + .gs-part { padding-top: 5rem; }
 .gs-part-inner {
   display: grid;
   grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
@@ -175,7 +174,7 @@
           mask-image: linear-gradient(to right, #000 72%, transparent 98%);
 }
 
-.gs-part-text h2 {
+.gs-h2 {
   font-size: clamp(2.2rem, 4vw, 3.2rem);
   font-weight: 700;
   line-height: 1;
@@ -196,7 +195,7 @@
 }
 .gs-part-text p:not(.gs-part-sub) + p { margin-top: 1rem; }
 
-/* ── 4. Close ──────────────────────────────────────────────── */
+/* ── 6. Close ──────────────────────────────────────────────── */
 .gs-close { padding: 3.5rem 0 6rem; }
 .gs-close-row {
   display: flex;
@@ -241,62 +240,303 @@
 }
 @media (max-width: 640px) {
   .gs-part { padding: 2rem 0; }
-  .gs-hero + .gs-part { padding-top: 3rem; }
   .gs-close { padding-bottom: 4.5rem; }
   .gs-actions { width: 100%; }
   .gs-btn { flex: 1 1 auto; }
 }
 
-/* ── 2b. The Manta board ───────────────────────────────────────
-   Everything in this section is filled in from js/manta-data.js by
-   js/manta.js. The 3D viewer is the same one as the home page card
-   (.card-viewer--navy, js/main.js), only bigger and square. */
-.gs-board { padding: 2.5rem 0 1.5rem; }
-.gs-board-top { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); }
-.gs-board-viewer { width: 100%; }
-.gs-board-viewer .card-frame {
-  width: min(100%, 720px, 82svh);
-  aspect-ratio: 1 / 1;
-  margin: 0 auto;
-}
 
-/* Each part below the viewer: a heading, a line of intro, then the content */
-.gs-block { padding-top: clamp(3rem, 6vw, 4.75rem); }
-.gs-block-title {
-  font-size: clamp(1.5rem, 2.4vw, 2rem);
-  font-weight: 700;
-  line-height: 1.1;
-  color: var(--text);
-  margin-bottom: 0.55rem;
-}
-.gs-block-intro {
-  font-size: 1.02rem;
-  line-height: 1.65;
-  color: var(--text-muted);
-  max-width: 44rem;
-  margin-bottom: 1.4rem;
-}
-.gs-block-intro:empty { display: none; }
-
-/* Image switcher (layout viewer, close-ups, assembly): the picture on the
-   left, the buttons on the right. Stacked below 900px. */
-.sw {
+/* ── 2. The project ────────────────────────────────────────────
+   What the ground station is for, the system diagram and the status line.
+   Heading on the left and the short text on the right on wide screens. */
+.gs-project { padding: 5rem 0 2.5rem; }
+.gs-project-head {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(15rem, 19rem);
-  gap: clamp(1.25rem, 2.5vw, 2.25rem);
+  grid-template-columns: minmax(0, 0.75fr) minmax(0, 1.25fr);
+  gap: 1rem clamp(2rem, 5vw, 5rem);
   align-items: start;
 }
-.sw-stage {
+.gs-project-head .gs-h2 { margin-bottom: 0; }
+.gs-lede p {
+  font-size: 1.1rem;
+  line-height: 1.7;
+  color: var(--text-muted);
+  max-width: 40rem;
+}
+.gs-lede p + p { margin-top: 1rem; }
+
+/* System diagram: HTML boxes and CSS arrows. Every link is its label with an
+   arrow under it (or after it, going across). Wide screens: rocket, Manta and
+   the laptop in a row, Remora under Manta. */
+.gs-system { margin: clamp(2.5rem, 5vw, 3.5rem) 0 0; }
+.sys {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(7.5rem, 0.7fr) minmax(0, 1.1fr) minmax(7.5rem, 0.7fr) minmax(0, 1fr);
+  grid-template-areas:
+    "rocket l1 manta l2 laptop"
+    ".      .  l3    .  ."
+    ".      .  remora . .";
+  align-items: center;
+  column-gap: 0.4rem;
+  max-width: 1120px;
+  margin: 0 auto;
+}
+.sys-node--rocket { grid-area: rocket; }
+.sys-node--manta  { grid-area: manta; }
+.sys-node--laptop { grid-area: laptop; }
+.sys-node--remora { grid-area: remora; }
+.sys-link--rocketManta { grid-area: l1; }
+.sys-link--mantaLaptop { grid-area: l2; }
+.sys-link--mantaRemora { grid-area: l3; }
+
+.sys-node {
+  border: 1.5px solid var(--text);
+  border-radius: 6px;
+  background: #FBFAF7;
+  padding: 0.85rem 1rem 0.95rem;
+}
+/* The two parts of the ground station, in the page's salmon */
+.sys-node--station { background: #FBE3DA; border-color: var(--soon-accent); }
+.sys-title {
+  font-size: 1.05rem;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--text);
+}
+.sys-text {
+  margin-top: 0.3rem;
+  font-size: 0.92rem;
+  line-height: 1.45;
+  color: var(--text-muted);
+}
+.sys-text .gs-link { font-weight: 600; }
+
+.sys-link {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0 0.35rem;
+}
+.sys-label {
+  font-size: 0.86rem;
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: center;
+  color: var(--soon-text);
+}
+.sys-arrow {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 1.5px;
+  background: var(--text-muted);
+}
+.sys-arrow::after {
+  content: '';
+  position: absolute;
+  right: -1px;
+  top: 50%;
+  transform: translateY(-50%);
+  border-left: 9px solid var(--text-muted);
+  border-top: 5px solid transparent;
+  border-bottom: 5px solid transparent;
+}
+/* Going down: Manta to Remora on wide screens, every link on narrow ones */
+.sys-link--mantaRemora { padding: 0.5rem 0; }
+.sys-link--mantaRemora .sys-arrow,
+.sys-down .sys-arrow {
+  width: 1.5px;
+  height: 1.75rem;
+}
+.sys-link--mantaRemora .sys-arrow::after {
+  right: auto;
+  top: auto;
+  left: 50%;
+  bottom: -1px;
+  transform: translateX(-50%);
+  border-left: 5px solid transparent;
+  border-right: 5px solid transparent;
+  border-top: 9px solid var(--text-muted);
+  border-bottom: 0;
+}
+
+/* One status line for the whole project */
+.gs-status-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.35rem 1.1rem;
+  margin-top: clamp(2.25rem, 4vw, 3rem);
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--border);
+  font-size: 1rem;
+  line-height: 1.6;
+}
+.gs-status-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 600;
+  color: var(--text);
+  white-space: nowrap;
+}
+.gs-status-label .soon-dot { align-self: center; }
+.gs-status-text { color: var(--text-muted); }
+
+/* Narrow: heading over the text, and the diagram as a column. Rocket, then
+   Manta, then the laptop and Remora side by side. Every link goes down. */
+@media (max-width: 900px) {
+  .gs-project-head { grid-template-columns: minmax(0, 1fr); }
+  .gs-project-head .gs-h2 { margin-bottom: 0.4rem; }
+  .sys {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas:
+      "rocket rocket"
+      "l1     l1"
+      "manta  manta"
+      "l2     l3"
+      "laptop remora";
+    align-items: stretch;
+    column-gap: 0.75rem;
+    max-width: 34rem;
+  }
+  .sys-link { padding: 0.55rem 0; }
+  .sys-link .sys-arrow {
+    width: 1.5px;
+    height: 1.6rem;
+  }
+  .sys-link .sys-arrow::after {
+    right: auto;
+    top: auto;
+    left: 50%;
+    bottom: -1px;
+    transform: translateX(-50%);
+    border-left: 5px solid transparent;
+    border-right: 5px solid transparent;
+    border-top: 9px solid var(--text-muted);
+    border-bottom: 0;
+  }
+  .sys-text { font-size: 0.9rem; }
+}
+@media (max-width: 640px) {
+  .gs-project { padding-top: 3rem; }
+  .gs-lede p { font-size: 1.04rem; }
+  .sys-node { padding: 0.75rem 0.8rem 0.85rem; }
+}
+
+/* ── 5. The Manta board: one navy band ────────────────────────
+   The same navy as the Dogtooth panel on the home page. Board pictures sit
+   on navy and drawings on the cream page, everywhere on this page. The 3D
+   viewer is the same .card-viewer--navy box as the home page card, so it
+   melts into the band and only its frame and corner marks show, like the
+   Dogtooth viewer in its panel. */
+.gs-board {
+  background: var(--panel-avionics);
+  color: var(--panel-avionics-desc);
+  padding: clamp(4rem, 8vw, 6.5rem) 0 clamp(4rem, 8vw, 6rem);
+  margin-top: 2.5rem;
+  scroll-margin-top: 0;
+}
+.gs-board .gs-h2 { color: var(--hero-text); }
+.gs-board .gs-part-sub { color: #FFB59C; }
+.gs-board .gs-link { color: var(--hero-text); }
+.gs-board .gs-link:hover { color: #FFB59C; }
+.gs-board :focus-visible { outline-color: #FFB59C; }
+
+/* a. Intro beside the 3D board. The box is 3:2 (the board's own shape from
+   this camera) and never taller than 70% of the window. */
+.gs-board-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: 2rem clamp(2rem, 5vw, 4.5rem);
+  align-items: center;
+}
+.gs-board-viewer .card-frame {
+  aspect-ratio: 3 / 2;
+  width: min(100%, 680px, calc(70svh * 1.5));
+  margin: 0 auto;
+}
+.gs-board-overview p {
+  font-size: 1.05rem;
+  line-height: 1.7;
+  color: var(--panel-avionics-desc);
+  max-width: 33rem;
+}
+.gs-board-overview p + p { margin-top: 1rem; }
+
+/* Subsections inside the band: a smaller heading with a hairline after it,
+   like the small ruled headings on the toothpaste page */
+.gs-sub { margin-top: clamp(3.5rem, 7vw, 5.5rem); }
+.gs-sub-title {
+  display: flex;
+  align-items: center;
+  gap: 1.1rem;
+  font-size: clamp(1.3rem, 2vw, 1.55rem);
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--hero-text);
+  margin-bottom: 0.6rem;
+}
+.gs-sub-title::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: rgba(244,242,237,0.16);
+}
+.gs-sub-intro {
+  font-size: 1rem;
+  line-height: 1.65;
+  color: var(--panel-avionics-desc);
+  max-width: 46rem;
+  margin-bottom: 1.4rem;
+}
+
+/* b. Board explorer: tabs, then the picture with the controls beside it.
+   The picture box is 4:3 and never taller than 70% of the window. */
+.ex-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.75rem;
+  border-bottom: 1px solid rgba(244,242,237,0.16);
+  margin-bottom: 1.5rem;
+}
+.ex-tab {
+  font-family: var(--font-text);
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--panel-avionics-desc);
+  background: none;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  padding: 0.75rem 0.1rem 0.7rem;
+  min-height: 44px;
+  cursor: pointer;
+  transition: color 0.2s, border-color 0.2s;
+}
+.ex-tab:hover { color: var(--hero-text); }
+.ex-tab[aria-selected="true"] { color: var(--hero-text); border-bottom-color: var(--soon-accent); }
+.ex-tab:focus-visible { outline: 2px solid #FFB59C; outline-offset: 2px; }
+
+.ex-panel {
+  display: grid;
+  grid-template-columns: minmax(0, calc(70svh * 4 / 3)) minmax(16rem, 1fr);
+  gap: 1.5rem clamp(1.5rem, 3vw, 2.5rem);
+  align-items: start;
+}
+.ex-stage {
   position: relative;
   width: 100%;
   border-radius: 6px;
   overflow: hidden;
   border: 1px solid rgba(255,255,255,0.12);
 }
-.sw-stage .hero-corner { z-index: 3; }
+.ex-stage .hero-corner { z-index: 3; }
 /* Two pictures stacked. The new one fades in over the old one only after it
-   has loaded, so the stage never goes blank. Same size, so nothing moves. */
-.sw-img {
+   has loaded, so the box never goes blank. */
+.ex-img {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -305,125 +545,129 @@
   opacity: 0;
   transition: opacity 0.28s ease;
 }
-.sw-img.is-on { opacity: 1; z-index: 1; }
-.sw-reduced .sw-img { transition: none; }
-@media (prefers-reduced-motion: reduce) { .sw-img { transition: none; } }
+.ex-img.is-on { opacity: 1; z-index: 1; }
+.ex-reduced .ex-img { transition: none; }
+@media (prefers-reduced-motion: reduce) { .ex-img { transition: none; } }
 
-.sw-panel { display: flex; flex-direction: column; gap: 1.15rem; }
-.sw-group-label {
-  font-size: 0.85rem;
-  font-weight: 600;
-  color: var(--text-dim);
-  margin-bottom: 0.45rem;
-}
-.sw-buttons { display: flex; flex-wrap: wrap; gap: 0.4rem; }
-.sw-btn {
+.ex-controls { display: flex; flex-direction: column; gap: 1.35rem; }
+.ex-views { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.ex-btn {
   font-family: var(--font-text);
-  font-size: 0.88rem;
+  font-size: 0.92rem;
   font-weight: 500;
   line-height: 1.2;
-  color: var(--text);
+  color: var(--hero-text);
   background: transparent;
-  border: 1.5px solid var(--border);
+  border: 1.5px solid rgba(244,242,237,0.3);
   border-radius: 3px;
-  padding: 0.45rem 0.75rem;
+  padding: 0.55rem 0.85rem;
+  min-height: 40px;
   cursor: pointer;
   transition: background 0.2s, border-color 0.2s, color 0.2s;
 }
-.sw-btn:hover:not(:disabled) { border-color: var(--soon-accent); }
-.sw-btn[aria-pressed="true"] { background: var(--text); border-color: var(--text); color: var(--bg); }
-.sw-btn:disabled { opacity: 0.4; cursor: not-allowed; }
-.sw-btn:focus-visible { outline: 2px solid var(--soon-text); outline-offset: 2px; }
+.ex-btn:hover:not(:disabled) { border-color: var(--soon-accent); }
+.ex-btn[aria-pressed="true"] { background: var(--hero-text); border-color: var(--hero-text); color: var(--panel-avionics); }
+/* Not available for this view: dimmed with a dashed edge, and the note under
+   the switch says why */
+.ex-btn:disabled { opacity: 0.45; border-style: dashed; cursor: not-allowed; }
+.ex-btn:focus-visible { outline: 2px solid #FFB59C; outline-offset: 2px; }
+.ex-label { font-size: 0.85rem; font-weight: 600; color: var(--panel-avionics-desc); margin-bottom: 0.45rem; }
 /* The two variant buttons sit joined, like a switch */
-.sw-seg { gap: 0; }
-.sw-seg .sw-btn { border-radius: 0; }
-.sw-seg .sw-btn + .sw-btn { margin-left: -1.5px; }
-.sw-seg .sw-btn:first-child { border-radius: 3px 0 0 3px; }
-.sw-seg .sw-btn:last-child { border-radius: 0 3px 3px 0; }
-.sw-seg .sw-btn:focus-visible { position: relative; z-index: 1; }
-.sw-note { font-size: 0.82rem; color: var(--text-dim); margin-top: 0.45rem; }
-/* Which layers the picture shows: on, dimmed (KiCad's high contrast or
-   highlight mode) or off */
-.sw-layers { list-style: none; display: flex; flex-wrap: wrap; gap: 0.35rem; }
-.sw-chip {
-  font-size: 0.78rem;
-  line-height: 1.2;
-  padding: 0.22rem 0.5rem;
-  border: 1px solid var(--border);
-  border-radius: 3px;
-  color: var(--text-dim);
-}
-.sw-chip.is-on  { border-color: var(--soon-accent); background: rgba(255,140,105,0.14); color: var(--text); }
-.sw-chip.is-dim { border-style: dashed; border-color: var(--text-dim); }
-.sw-chip.is-off { opacity: 0.5; }
-.sw-caption { font-size: 0.95rem; line-height: 1.6; color: var(--text-muted); }
-
-/* Data flow diagram (inline SVG). Phones get a taller layout without link
-   labels, with the same connections written out underneath. */
-.gs-diagram { margin: 0; }
-.dg-holder {
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  padding: clamp(0.75rem, 2vw, 1.5rem);
-}
-.dg { display: block; width: 100%; height: auto; max-height: 75svh; font-family: var(--font-text); }
-.dg-link { fill: none; stroke: var(--text-muted); stroke-width: 1.6; }
-.dg-link--dashed { stroke-dasharray: 6 5; }
-.dg-arrowhead { fill: var(--text-muted); }
-.dg-node rect { fill: #FBFAF7; stroke: var(--text); stroke-width: 1.4; }
-.dg-node--end rect { fill: #FBE3DA; stroke: var(--soon-accent); stroke-width: 1.6; }
-.dg-node--main rect { fill: var(--panel-avionics); stroke: var(--panel-avionics); }
-.dg-node-label { font-size: 15px; font-weight: 600; fill: var(--text); text-anchor: middle; }
-.dg-node-sub { font-size: 12.5px; fill: var(--text-dim); text-anchor: middle; }
-.dg-node--main .dg-node-label { fill: #F4F2ED; }
-.dg-node--main .dg-node-sub { fill: #C7D2DE; }
-.dg-label rect { fill: var(--bg); stroke: var(--border); }
-.dg-label text { font-size: 12.5px; font-weight: 600; fill: var(--soon-text); text-anchor: middle; }
-.dg--tall .dg-node-label { font-size: 12px; }
-.dg--tall .dg-node-sub { font-size: 10.5px; }
-.dg-steps {
-  margin: 1.1rem 0 0 1.2rem;
+.ex-seg { display: flex; flex-wrap: wrap; }
+.ex-seg .ex-btn { border-radius: 0; }
+.ex-seg .ex-btn + .ex-btn { margin-left: -1.5px; }
+.ex-seg .ex-btn:first-child { border-radius: 3px 0 0 3px; }
+.ex-seg .ex-btn:last-child { border-radius: 0 3px 3px 0; }
+.ex-seg .ex-btn:focus-visible { position: relative; z-index: 1; }
+.ex-note { font-size: 0.85rem; line-height: 1.5; color: var(--panel-avionics-desc); margin-top: 0.5rem; }
+.ex-caption {
   font-size: 0.98rem;
   line-height: 1.6;
-  color: var(--text-muted);
+  color: var(--panel-avionics-desc);
+  padding-top: 1.1rem;
+  border-top: 1px solid rgba(244,242,237,0.12);
 }
-.dg-steps li + li { margin-top: 0.4rem; }
-.gs-diagram:not(.dg-is-tall) .dg-steps { display: none; }
 
-/* Parts list */
-.gs-parts { width: 100%; border-collapse: collapse; font-size: 0.98rem; }
-.gs-parts th,
-.gs-parts td {
+/* c. Parts list: two groups side by side on wide screens */
+.parts {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 1.5rem clamp(2rem, 4vw, 3.5rem);
+  align-items: start;
+}
+.parts-group-title {
+  font-family: var(--font-text);
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: #FFB59C;
+  margin-bottom: 0.4rem;
+}
+.parts-table { width: 100%; border-collapse: collapse; font-size: 0.96rem; }
+.parts-table th,
+.parts-table td {
   text-align: left;
   vertical-align: top;
-  padding: 0.8rem 1.25rem 0.8rem 0;
-  border-bottom: 1px solid var(--border);
+  padding: 0.7rem 1rem 0.7rem 0;
+  border-bottom: 1px solid rgba(244,242,237,0.12);
 }
-.gs-parts thead th { font-size: 0.85rem; font-weight: 600; color: var(--text-dim); padding-top: 0; }
-.gs-parts-part { font-weight: 600; color: var(--text); white-space: nowrap; }
-.gs-parts-qty { color: var(--text-muted); width: 3rem; }
-.gs-parts-what { color: var(--text-muted); line-height: 1.6; padding-right: 0; }
+.parts-table thead th { font-size: 0.82rem; font-weight: 600; color: var(--panel-avionics-desc); padding-top: 0.2rem; }
+.parts-part { font-weight: 600; color: var(--hero-text); white-space: nowrap; }
+.parts-qty { color: var(--panel-avionics-desc); width: 2.5rem; }
+.parts-what { color: var(--panel-avionics-desc); line-height: 1.55; padding-right: 0; }
+.parts-toggle { display: none; }
 
-/* Status line, under the parts list */
-.gs-board-status {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  margin-top: 1.75rem;
-  font-size: 0.98rem;
-  font-weight: 600;
-  color: var(--soon-text);
+@media (max-width: 1100px) {
+  .parts { grid-template-columns: minmax(0, 1fr); }
 }
-
 @media (max-width: 900px) {
   .gs-board-top { grid-template-columns: minmax(0, 1fr); }
-  .gs-board-viewer .card-frame { width: min(100%, 560px); aspect-ratio: 4 / 5; }
-  .sw { grid-template-columns: minmax(0, 1fr); }
+  .gs-board-text { max-width: 36rem; }
+  .ex-panel { grid-template-columns: minmax(0, 1fr); }
+  .ex-stage { width: min(100%, calc(70svh * 4 / 3)); margin: 0 auto; }
 }
-@media (max-width: 640px) {
-  .gs-board { padding-top: 2rem; }
-  /* Parts: same three columns, a bit tighter */
-  .gs-parts { font-size: 0.92rem; }
-  .gs-parts th, .gs-parts td { padding-right: 0.75rem; }
-  .gs-parts-qty { width: 2.25rem; }
+/* Phones: caption right under the picture, then the buttons. Parts as
+   stacked rows, with the second group behind "Show all parts". Every
+   button at least 44px tall. */
+@media (max-width: 700px) {
+  .ex-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 0; }
+  .ex-tab { text-align: left; padding-inline: 0.25rem; }
+  .ex-controls { display: contents; }
+  .ex-panel { display: flex; flex-direction: column; gap: 1.1rem; }
+  .ex-caption { order: 1; padding-top: 0; border-top: 0; }
+  .ex-views { order: 2; }
+  .ex-variant { order: 3; }
+  .ex-btn { min-height: 44px; }
+
+  .parts-table thead { display: none; }
+  .parts-table tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 1rem;
+    padding: 0.75rem 0;
+    border-bottom: 1px solid rgba(244,242,237,0.12);
+  }
+  .parts-table th, .parts-table td { display: block; padding: 0; border: 0; }
+  .parts-qty { width: auto; text-align: right; }
+  .parts-qty::before { content: attr(data-label) " "; }
+  .parts-what { grid-column: 1 / -1; margin-top: 0.25rem; }
+  .parts.is-collapsed .parts-group--more { display: none; }
+  .parts-toggle {
+    display: block;
+    width: 100%;
+    margin-top: 1.25rem;
+    min-height: 44px;
+    font-family: var(--font-text);
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--hero-text);
+    background: transparent;
+    border: 1.5px solid rgba(244,242,237,0.3);
+    border-radius: 3px;
+    cursor: pointer;
+  }
+  .parts-toggle:hover { border-color: var(--soon-accent); }
+  .parts-toggle:focus-visible { outline: 2px solid #FFB59C; outline-offset: 2px; }
+}
+@media (pointer: coarse) {
+  .ex-btn { min-height: 44px; }
 }
