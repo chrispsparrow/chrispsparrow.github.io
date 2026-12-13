@@ -39,22 +39,23 @@ export const MANTA = {
        camera below, 3:2 like the viewer boxes, transparent background.
        Re-render it with docs\website-mock\tools\render_poster.mjs whenever
        the model or the camera changes. */
-    poster: 'assets/manta/manta-board-poster.webp?v=3',
+    poster: 'assets/manta/manta-board-poster.webp?v=4',
     alt: '3D model of the Manta ground station board, a white six-sided board with three radio modules. Drag to spin it around.',
-    /* Starting camera for both Manta viewers. Both boxes are 3:2. At these
-       numbers the board fills 71 to 89% of the box's width through a whole
-       turn of the auto-rotate and never touches an edge. target moves the
-       point the camera looks at down a little, because the tall headers and
-       shields would otherwise push the board low in the box. RESET in
-       js/main.js returns to these. */
+    /* Starting camera for both Manta viewers. Both boxes are 3:2. The
+       camera looks down from 45 degrees, far enough back that the board
+       fills 59 to 69% of the box's width through a whole turn of the
+       auto-rotate, with room on every side. target moves the point the
+       camera looks at down, because the tall headers and shields would
+       otherwise push the board low in the box. RESET in js/main.js returns
+       to these. */
     camera: {
-      orbit: '-32deg 58deg 74%',
-      target: 'auto -0.012m auto',
+      orbit: '-32deg 45deg 92%',
+      target: 'auto -0.016m auto',
       fieldOfView: '30deg',
       /* How far in and out a visitor can zoom. The same share of the starting
          distance as the Dogtooth viewer allows (70% and 170% of 105%). */
-      minOrbit: 'auto auto 50%',
-      maxOrbit: 'auto auto 120%',
+      minOrbit: 'auto auto 62%',
+      maxOrbit: 'auto auto 150%',
     },
   },
 
