@@ -112,7 +112,8 @@ export const MANTA = {
     title: 'The Manta board',
     subtitle: 'Four-layer PCB, 154 by 130 mm',
     overview: [
-      'The board is a triangle with its corners cut off, so each of the three radios sits along its own edge with its antenna connector. Three mounting holes hold it in Manta\'s box.',
+      'This is the board inside Manta\'s box. A SAMD51 microcontroller runs all of it. The three radios share one SPI bus, the GPS and Bluetooth modules each get a UART, the microSD card has its own SPI bus, and the three Remora ports share one RS-485 bus. The power chips report over I²C.',
+      'I made it a triangle with its corners cut off, so each of the three radios sits along its own edge with its antenna connector. Three mounting holes hold it in the box.',
       'The two inner layers are a solid ground plane and a power layer. I went with white solder mask and black silkscreen. It runs on a 2-cell battery that charges over USB-C, and it powers the Remoras too.',
     ],
   },
@@ -243,12 +244,13 @@ export const MANTA = {
 
   /* ── Parts list (part numbers are fine on the project page) ────────── */
   /* Checked against hardware\PARTS.md, hardware\MCU_PIN_PLAN.md and the
-     Value fields in the routed .kicad_pcb (2026-12-12). The intro is the
-     board-level wiring, so the rows only say what each part is for. On
+     Value fields in the routed .kicad_pcb (2026-12-12). The board-level
+     wiring is the first paragraph of board.overview, so the rows only say
+     what each part is for. intro is empty, and an empty intro is skipped. On
      phones the second group folds away behind a button. */
   parts: {
     heading: 'Main parts',
-    intro: 'The SAMD51 talks to everything else on the board. The three radios share one SPI bus, the GPS and Bluetooth modules each get a UART, the microSD card has its own SPI bus, and the three Remora ports share one RS-485 bus. The power chips report over I²C.',
+    intro: '',
     showAll: 'Show all parts',
     showFewer: 'Show fewer parts',
     groups: [

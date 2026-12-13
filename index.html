@@ -35,7 +35,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Funnel+Sans:wght@400;500;600&family=Space+Grotesk:wght@700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=37">
+  <link rel="stylesheet" href="css/style.css?v=38">
 </head>
 <body>
   <script>if ('scrollRestoration' in history) history.scrollRestoration = 'manual'; window.scrollTo(0, 0);</script>
@@ -163,7 +163,17 @@
           </div>
 
           <div class="soon-figs">
-            <!-- The 3D Manta board, first of the three pictures. Same viewer as the
+            <figure class="soon-fig soon-fig--manta">
+              <img src="assets/manta/manta-three-yagi.webp" width="1000" height="718" loading="lazy" decoding="async"
+                   alt="Drawing of Manta, a box in the middle of three arms, with a Yagi antenna on a Remora at the end of each arm">
+              <figcaption class="soon-fig-cap"><span class="soon-dot" aria-hidden="true"></span>MANTA</figcaption>
+            </figure>
+            <figure class="soon-fig soon-fig--remora">
+              <img src="assets/manta/remora-pan-tilt.webp" width="1000" height="1045" loading="lazy" decoding="async"
+                   alt="Drawing of Remora holding a Yagi antenna, with arrows showing it turns left and right and tilts up and down">
+              <figcaption class="soon-fig-cap"><span class="soon-dot" aria-hidden="true"></span>REMORA</figcaption>
+            </figure>
+            <!-- The 3D Manta board, last of the three pictures. Same viewer as the
                  Dogtooth board further down (frame, corner marks, drag hint, RESET,
                  progress bar, lighting), with the navy box. The model, poster and
                  camera come from js/manta-data.js through js/board-viewers.js. It
@@ -189,8 +199,7 @@
                   shadow-intensity="1.1"
                   shadow-softness="0.9"
                   loading="lazy"
-                  reveal="auto"
-                  tabindex="0">
+                  reveal="auto">
                   <div class="av-progress" slot="progress-bar" aria-hidden="true">
                     <div class="av-progress-fill"></div>
                   </div>
@@ -199,16 +208,6 @@
                 </model-viewer>
               </div>
               <figcaption class="soon-fig-cap"><span class="soon-dot" aria-hidden="true"></span>MANTA BOARD</figcaption>
-            </figure>
-            <figure class="soon-fig soon-fig--manta">
-              <img src="assets/manta/manta-three-yagi.webp" width="1000" height="718" loading="lazy" decoding="async"
-                   alt="Drawing of Manta, a box in the middle of three arms, with a Yagi antenna on a Remora at the end of each arm">
-              <figcaption class="soon-fig-cap"><span class="soon-dot" aria-hidden="true"></span>MANTA</figcaption>
-            </figure>
-            <figure class="soon-fig soon-fig--remora">
-              <img src="assets/manta/remora-pan-tilt.webp" width="1000" height="1045" loading="lazy" decoding="async"
-                   alt="Drawing of Remora holding a Yagi antenna, with arrows showing it turns left and right and tilts up and down">
-              <figcaption class="soon-fig-cap"><span class="soon-dot" aria-hidden="true"></span>REMORA</figcaption>
             </figure>
           </div>
         </article>
@@ -584,9 +583,9 @@
 
   <!-- 3D board viewers (Dogtooth and Manta): model-viewer, models and lighting.
        Manta text and bullets from js/manta-data.js. -->
-  <script type="module" src="js/board-viewers.js?v=3"></script>
-  <script type="module" src="js/manta.js?v=3"></script>
-  <script src="js/main.js?v=21"></script>
+  <script type="module" src="js/board-viewers.js?v=4"></script>
+  <script type="module" src="js/manta.js?v=4"></script>
+  <script src="js/main.js?v=22"></script>
   <script src="js/fish-logo.js?v=2"></script>
   <script src="js/flight-replay.js?v=2"></script>
 </body>

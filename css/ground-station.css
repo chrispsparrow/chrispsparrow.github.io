@@ -629,11 +629,12 @@
   .ex-views { order: 2; }
   .ex-variant { order: 3; }
 }
-/* Phones: tabs two by two, parts as stacked rows with the second group
-   behind "Show all parts". Every button at least 44px tall. */
+/* Phones: the four tabs spread across one row (they still wrap on a very
+   narrow screen instead of scrolling sideways), parts as stacked rows with
+   the second group behind "Show all parts". Every button at least 44px tall. */
 @media (max-width: 700px) {
-  .ex-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 0; }
-  .ex-tab { text-align: left; padding-inline: 0.25rem; }
+  .ex-tabs { justify-content: space-between; gap: 0 0.75rem; }
+  .ex-tab { white-space: nowrap; }
   .ex-btn { min-height: 44px; }
 
   .parts-table thead { display: none; }

@@ -5,6 +5,12 @@ const TOUCH   = window.matchMedia('(hover: none)').matches;
 /* Shared with the anchor links: SOON.show(card) scrolls the Coming soon row to
    a card. Filled in by the Coming soon row code further down. */
 const SOON    = {};
+/* KEYBOARD.on is true after a Tab press and false after a click or tap, so
+   focus handlers can tell keyboard focus from a click. Used by the Coming soon
+   row and the 3D viewers below. */
+const KEYBOARD = { on: false };
+document.addEventListener('keydown', (e) => { if (e.key === 'Tab') KEYBOARD.on = true; }, true);
+document.addEventListener('pointerdown', () => { KEYBOARD.on = false; }, true);
 
 /* ── INTRO ───────────────────────────────────────────────── */
 (function () {
@@ -250,8 +256,9 @@ const SOON    = {};
     const r = e.target.getBoundingClientRect(), t = track.getBoundingClientRect();
     if (r.left < t.left || r.right > t.right) SOON.show(e.target.closest('.soon-card'));
     /* Shift+Tab back into the row while the avionics panel covers it: scroll
-       up to where the row shows */
-    if (pinned() && window.scrollY > yCover) window.scrollTo({ top: yCover - 40 });
+       up to where the row shows. Keyboard focus only: a click on the 3D Manta
+       board focuses it too, and moving the page then would cut the drag short. */
+    if (pinned() && window.scrollY > yCover && KEYBOARD.on) window.scrollTo({ top: yCover - 40 });
   });
 })();
 
@@ -446,6 +453,16 @@ document.querySelectorAll('model-viewer.board-viewer').forEach(function (mv) {
     DEFAULT_FOV    = mv.getAttribute('field-of-view');
     DEFAULT_TARGET = mv.getAttribute('camera-target');
   }, { once: true });
+
+  /* A viewer without a tabindex of its own (the Manta ones) leaves the Tab
+     stop to model-viewer's inner element, the one that turns the board with
+     the arrow keys, so there's one stop instead of two. That inner element
+     can't show our focus ring, so .kb-focus draws the same ring on the viewer
+     while it has keyboard focus. The Dogtooth viewer keeps its tabindex. */
+  if (!mv.hasAttribute('tabindex')) {
+    mv.addEventListener('focusin', (e) => mv.classList.toggle('kb-focus', KEYBOARD.on && e.target === mv));   // not when RESET has focus
+    mv.addEventListener('focusout', () => mv.classList.remove('kb-focus'));
+  }
 
   /* Reduced motion: no auto-rotate, no camera easing. */
   if (REDUCED) {

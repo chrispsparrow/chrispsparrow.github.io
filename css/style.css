@@ -1333,14 +1333,15 @@ body.intro-active { overflow: hidden; background: var(--hero-bg); }
 
 /* The ground station card with the spinning 3D Manta board (.soon-card--board).
    The text runs across the top and the three pictures sit under it in one row
-   at the same height, so their captions line up: the board, then the Manta and
-   Remora drawings. Each picture's share of the row matches its width-to-height
-   ratio (board viewer 3:2 = 1.5, Manta 1.3928, Remora 0.9569, 3.8497 in all),
-   and the row is never wider than the three at --soon-fig-h. From 1000px up
-   the text splits in two (title, meta and link on the left, list on the right)
-   to keep the card short. On phones three across would be about 70px tall, so
-   the board gets its own row above the two drawings. The board's viewer is the
-   same .card-viewer as the Dogtooth one, with the navy box (.card-viewer--navy). */
+   at the same height, so their captions line up. They go in the same order as
+   the ground station page: Manta, Remora, then the board. Each picture's share
+   of the row matches its width-to-height ratio (Manta 1.3928, Remora 0.9569,
+   board viewer 3:2 = 1.5, 3.8497 in all), and the row is never wider than the
+   three at --soon-fig-h. From 1000px up the text splits in two (title, meta
+   and link on the left, list on the right) to keep the card short. On phones
+   three across would be about 70px tall, so the board gets its own row under
+   the two drawings. The board's viewer is the same .card-viewer as the
+   Dogtooth one, with the navy box (.card-viewer--navy). */
 .soon-card--board {
   grid-template-columns: minmax(0, 1fr);
   row-gap: 1.75rem;
@@ -1362,6 +1363,8 @@ body.intro-active { overflow: hidden; background: var(--hero-bg); }
   }
   .soon-card--board .soon-text > * { grid-column: 1; }
   .soon-card--board .soon-list { grid-column: 2; grid-row: 1 / span 4; }
+  .soon-card--board .soon-meta { margin-bottom: 0.85rem; }
+  .soon-card--board .soon-link-row { margin-top: 0; }
 }
 @media (max-width: 900px) {
   .soon-card--board { row-gap: 1.5rem; --soon-fig-gap: 1.25rem; }
@@ -1517,7 +1520,8 @@ body.intro-active { overflow: hidden; background: var(--hero-bg); }
   --progress-bar-color: transparent;   /* we draw our own gold bar */
   --progress-mask: transparent;
 }
-.board-viewer:focus-visible { outline: 2px solid var(--gold-text); outline-offset: -2px; }
+.board-viewer:focus-visible,
+.board-viewer.kb-focus { outline: 2px solid var(--gold-text); outline-offset: -2px; }   /* .kb-focus: see js/main.js */
 
 /* Thin gold download progress bar (slotted) */
 .av-progress {
