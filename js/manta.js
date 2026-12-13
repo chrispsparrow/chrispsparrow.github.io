@@ -11,7 +11,7 @@
      explorer           the tabbed board explorer (layers, nets, close-ups, assembly)
      parts              the grouped parts list
    ============================================================ */
-import { MANTA, siteUrl } from './manta-data.js?v=5';
+import { MANTA, siteUrl } from './manta-data.js?v=6';
 
 const REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -92,7 +92,7 @@ spots('system').forEach((fig) => {
    Tabs along the top (Layers, Nets, Close-ups, Assembly), then one picture box
    with the controls beside it (under it on narrow screens): the views of the
    current tab, its variant switch (colors, or with and without parts) and a
-   one-line caption.
+   one-line caption. A tab with nothing to switch has no variant switch.
 
    The picture box keeps one shape for every tab. It holds two stacked <img>s:
    a new picture loads into the hidden one, and fades in over the old one once
@@ -166,10 +166,8 @@ function buildExplorer(root, cfg) {
   const varRow = el('div', { class: 'ex-seg' });
   const note = el('p', { class: 'ex-note', hidden: true });
   const caption = el('p', { class: 'ex-caption', 'aria-live': 'polite' });
-  const controls = el('div', { class: 'ex-controls' },
-    viewsRow,
-    el('div', { class: 'ex-variant', role: 'group', 'aria-labelledby': varLabelId }, varLabel, varRow, note),
-    caption);
+  const varGroup = el('div', { class: 'ex-variant', role: 'group', 'aria-labelledby': varLabelId }, varLabel, varRow, note);
+  const controls = el('div', { class: 'ex-controls' }, viewsRow, varGroup, caption);
   const panel = el('div', { class: 'ex-panel', id: panelId, role: 'tabpanel' }, stage, controls);
 
   root.classList.add('ex');
@@ -199,6 +197,9 @@ function buildExplorer(root, cfg) {
       return b;
     }));
     varLabel.textContent = t.variantLabel;
+    /* A tab where no view comes in more than one variant (Nets, which only
+       comes in classic colors) has nothing to switch, so the switch hides */
+    varGroup.hidden = !t.views.some((v) => t.variants.filter((x) => v.images[x.id]).length > 1);
     varRow.replaceChildren(...t.variants.map((v) => {
       const b = el('button', { type: 'button', class: 'ex-btn', 'aria-pressed': 'false', 'data-variant': v.id, text: v.label });
       b.addEventListener('click', () => show(viewOf[tabId], v.id));

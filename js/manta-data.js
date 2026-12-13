@@ -130,7 +130,8 @@ export const MANTA = {
      place, so switching views never moves the board. A view lists the
      variants it comes in (net or classic colors, with or without parts). A
      variant it doesn't come in shows as a disabled button with the tab's
-     note. hidden: true keeps a view in the file without showing it (its
+     note. If no view in a tab comes in more than one variant (Nets today),
+     the tab shows no switch at all. hidden: true keeps a view in the file without showing it (its
      pictures are still on the site, so it can come back by deleting that
      line). */
   explorer: {

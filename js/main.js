@@ -436,10 +436,13 @@ document.addEventListener('pointerdown', () => { KEYBOARD.on = false; }, true);
    and lighting are set in js/board-viewers.js. */
 document.querySelectorAll('model-viewer.board-viewer').forEach(function (mv) {
   const panel    = mv.closest('.card-viewer');
-  const hint     = mv.querySelector('.av-hint');
+  /* The hint and RESET sit inside the viewer, except on the home card's Manta
+     board, which has no box and keeps them in a line under its caption. */
+  const holder   = mv.closest('figure') || mv;
+  const hint     = mv.querySelector('.av-hint') || holder.querySelector('.av-hint');
   const progress = mv.querySelector('.av-progress');
   const fill     = mv.querySelector('.av-progress-fill');
-  const resetBtn = mv.querySelector('.av-reset');
+  const resetBtn = mv.querySelector('.av-reset') || holder.querySelector('.av-reset');
 
   let DEFAULT_ORBIT  = mv.getAttribute('camera-orbit');
   let DEFAULT_FOV    = mv.getAttribute('field-of-view');

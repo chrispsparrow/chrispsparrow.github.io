@@ -35,7 +35,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Funnel+Sans:wght@400;500;600&family=Space+Grotesk:wght@700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=39">
+  <link rel="stylesheet" href="css/style.css?v=40">
 </head>
 <body>
   <script>if ('scrollRestoration' in history) history.scrollRestoration = 'manual'; window.scrollTo(0, 0);</script>
@@ -139,7 +139,7 @@
          together. It holds the text and three pictures: the Manta drawing, the
          Remora drawing and the spinning 3D Manta board, in one row with their
          captions lined up. On wide screens the text sits on the left and the
-         pictures on the right. Below 1100px the text goes on top. On phones
+         pictures on the right. Below 1200px the text goes on top. On phones
          the board gets its own row under the drawings. The row could still hold more
          cards later, and then it would scroll sideways when the visitor scrolls
          it (trackpad or Shift+wheel while over it).
@@ -175,9 +175,13 @@
               <figcaption class="soon-fig-cap"><span class="soon-dot" aria-hidden="true"></span>REMORA</figcaption>
             </figure>
             <!-- The 3D Manta board, last of the three pictures. Same viewer as the
-                 Dogtooth board further down (drag, zoom, drag hint, RESET,
+                 Dogtooth board further down (drag, zoom, drag hint, reset,
                  progress bar, lighting), but with no box around it, so it sits on
-                 the card like the two drawings (.card-viewer--bare). The model,
+                 the card like the two drawings (.card-viewer--bare). With no box,
+                 the hint and the reset button go in a line under the caption
+                 instead of over the board, where the spinning board ran into
+                 them. "Reset view" takes the hint's place once the board has
+                 been moved (js/main.js finds both in the figure). The model,
                  poster and camera come from js/manta-data.js through
                  js/board-viewers.js. It only loads when it gets near the screen
                  (loading="lazy"). -->
@@ -202,11 +206,13 @@
                   <div class="av-progress" slot="progress-bar" aria-hidden="true">
                     <div class="av-progress-fill"></div>
                   </div>
-                  <span class="av-hint mono" aria-hidden="true">DRAG TO ROTATE</span>
-                  <button class="av-reset mono" type="button" aria-label="Reset the 3D view">RESET</button>
                 </model-viewer>
               </div>
               <figcaption class="soon-fig-cap"><span class="soon-dot" aria-hidden="true"></span>MANTA BOARD</figcaption>
+              <div class="soon-fig-note">
+                <span class="av-hint" aria-hidden="true">Drag to rotate</span>
+                <button class="av-reset" type="button" aria-label="Reset the 3D view">Reset view</button>
+              </div>
             </figure>
           </div>
         </article>
@@ -582,9 +588,9 @@
 
   <!-- 3D board viewers (Dogtooth and Manta): model-viewer, models and lighting.
        Manta text and bullets from js/manta-data.js. -->
-  <script type="module" src="js/board-viewers.js?v=5"></script>
-  <script type="module" src="js/manta.js?v=5"></script>
-  <script src="js/main.js?v=22"></script>
+  <script type="module" src="js/board-viewers.js?v=6"></script>
+  <script type="module" src="js/manta.js?v=6"></script>
+  <script src="js/main.js?v=23"></script>
   <script src="js/fish-logo.js?v=2"></script>
   <script src="js/flight-replay.js?v=2"></script>
 </body>

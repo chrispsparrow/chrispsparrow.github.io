@@ -928,8 +928,8 @@ body.intro-active { overflow: hidden; background: var(--hero-bg); }
 /* Manta viewers only: on touch screens RESET gets an invisible tap area
    44px tall around it. It looks the same. */
 @media (pointer: coarse) {
-  .card-viewer--navy .av-reset::before,
-  .card-viewer--bare .av-reset::before { content: ''; position: absolute; inset: -9px -7px; }
+  .card-viewer--navy .av-reset::before { content: ''; position: absolute; inset: -9px -7px; }
+  .soon-fig-note .av-reset::before { content: ''; position: absolute; inset: -12px -10px; }
 }
 
 /* ── Firmware panel (charcoal) text + interactive flight chart ── */
@@ -1342,24 +1342,25 @@ body.intro-active { overflow: hidden; background: var(--hero-bg); }
    at --soon-fig-h.
    The board has no box. Like the two drawings, it sits straight on the card,
    so all three read as one set. It keeps the Dogtooth viewer's controls
-   (drag, zoom, RESET, the drag hint, the progress bar) and lighting, with the
-   hint and RESET in light colors for the cream card (.card-viewer--bare).
+   (drag, zoom, the drag hint, reset, the progress bar) and lighting. With no
+   box to hold them, the hint and the reset button sit in a line under the
+   caption (.soon-fig-note), so the spinning board never runs into them.
    The text is a step smaller than it was, so the four lines fit beside the
    pictures and the card stays about as tall as it was before the board.
-   Below 1100px the text goes on top and the pictures under it, still three
-   across. On phones three across would be about 70px tall, so the board gets
+   Below 1200px the text goes on top and the pictures under it, still three
+   across (side by side, the text column got too narrow). On phones three across would be about 70px tall, so the board gets
    its own row under the two drawings. */
 .soon-card--board {
-  grid-template-columns: minmax(0, 1fr) minmax(0, 2.25fr);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
   column-gap: clamp(2rem, 3.5vw, 3rem);
   --soon-fig-h: 215px;
   --soon-fig-gap: 1.5rem;
 }
 .soon-card--board .soon-status { font-size: 0.82rem; margin-bottom: 0.75rem; }
-.soon-card--board .soon-codename { font-size: 1.02rem; }
+.soon-card--board .soon-codename { font-size: 0.88rem; }   /* a step under the title, so the title leads */
 .soon-card--board .soon-title { font-size: 1.08rem; margin-bottom: 0.3rem; }
-.soon-card--board .soon-meta { font-size: 0.8rem; margin-bottom: 0.85rem; }
-.soon-card--board .soon-list { font-size: 0.85rem; line-height: 1.5; text-wrap: pretty; }   /* pretty: no one-word last lines */
+.soon-card--board .soon-meta { font-size: 0.8rem; margin-bottom: 0.85rem; text-wrap: balance; }
+.soon-card--board .soon-list { font-size: 0.85rem; line-height: 1.5; text-wrap: pretty; }   /* pretty: no one-word last lines (balance split USB-C at its hyphen) */
 .soon-card--board .soon-list li + li { margin-top: 0.4rem; }
 .soon-card--board .soon-link-row { margin-top: 0.95rem; }
 .soon-card--board .soon-link { font-size: 0.85rem; }
@@ -1374,32 +1375,58 @@ body.intro-active { overflow: hidden; background: var(--hero-bg); }
 /* The board's viewer with no box: no fill, no border, no corner marks */
 .card-viewer.card-viewer--bare { background: transparent; border-color: transparent; }
 .card-viewer--bare .board-viewer { background-color: transparent; --poster-color: transparent; }
-/* The hint moves to the top-left corner, across from RESET. With no box,
-   a hint in the bottom corner sat on the board's front edge. */
-.card-viewer--bare .av-hint {
-  top: 0.7rem;
-  bottom: auto;
-  left: 0.7rem;
-  color: var(--text-dim);
-  background: rgba(243,241,236,0.85);
-  border-color: var(--border);
-}
-.card-viewer--bare .av-reset {
-  color: var(--gold-text);
-  background: rgba(243,241,236,0.85);
-  border-color: var(--gold-border);
-}
-.card-viewer--bare .av-reset:hover { background: var(--gold-dim); border-color: var(--gold-text); }
-.card-viewer--bare .av-reset:focus-visible { outline-color: var(--gold-text); }
 .card-viewer--bare .av-progress-fill { background: var(--gold-text); }
 
-@media (max-width: 1099px) {
+/* The line under the board's caption: "Drag to rotate" until the visitor
+   moves the board, then "Reset view" in the same place. Both share one grid
+   cell, so the line never changes height. Reset view stays hidden (and out of
+   the Tab order) until js/main.js fades the hint. */
+.soon-fig-note {
+  display: grid;
+  justify-items: center;
+  margin-top: 0.35rem;
+}
+.soon-fig-note > * { grid-area: 1 / 1; }
+.soon-fig-note .av-hint,
+.soon-fig-note .av-reset {
+  position: relative;          /* no offsets: relative only so the touch tap area (::before) sits around it */
+  inset: auto;
+  font-size: 0.78rem;
+  letter-spacing: normal;
+  line-height: 1.3;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  padding: 0.1rem 0.15rem;
+}
+.soon-fig-note .av-hint { color: var(--text-dim); opacity: 1; transition: opacity 0.3s ease; }
+.soon-fig-note .av-hint.hidden { opacity: 0; }
+.soon-fig-note .av-reset {
+  font-weight: 600;
+  color: var(--text);
+  text-decoration: underline;
+  text-decoration-color: var(--soon-accent);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 3px;
+  visibility: hidden;
+  opacity: 0;
+  transition: opacity 0.3s ease, visibility 0s linear 0.3s, color 0.2s;
+}
+.soon-fig-note .av-hint.hidden + .av-reset { visibility: visible; opacity: 1; transition: opacity 0.3s ease, color 0.2s; }
+.soon-fig-note .av-reset:hover { background: none; color: var(--soon-text); }
+.soon-fig-note .av-reset:focus-visible { outline: 2px solid var(--soon-accent); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) {
+  .soon-fig-note .av-hint, .soon-fig-note .av-reset { transition: none; }
+}
+
+@media (max-width: 1199px) {
   .soon-card--board { grid-template-columns: minmax(0, 1fr); row-gap: 1.25rem; --soon-fig-h: 195px; --soon-fig-gap: 1.25rem; }
   .soon-card--board .soon-list { max-width: 40rem; }
 }
 @media (max-width: 640px) {
   .soon-card--board .soon-figs { flex-wrap: wrap; max-width: none; row-gap: 1.25rem; --soon-fig-gap: 0.75rem; }
   .soon-fig--board { flex: 1 1 100%; }
+  .soon-fig--board .card-frame { max-width: 250px; margin-inline: auto; }   /* about the drawings' weight, still big enough to drag */
 }
 
 /* Card: full flex column, no background */

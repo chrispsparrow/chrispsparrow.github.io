@@ -157,7 +157,7 @@
    (Manta, Remora, the board) are one size, and the body text matches the
    project pages (1rem, loose line height). */
 .gs-h2 {
-  font-size: clamp(1.9rem, 3vw, 2.5rem);
+  font-size: clamp(1.8rem, 2.6vw, 2.25rem);
   font-weight: 700;
   line-height: 1.05;
   color: var(--text);
@@ -197,7 +197,7 @@
    diagram on the right. */
 .gs-project { padding: clamp(3.5rem, 7vw, 5.5rem) 0 clamp(2rem, 4vw, 3rem); }
 .gs-lede p {
-  font-size: 1.12rem;
+  font-size: 1.05rem;
   line-height: 1.7;
   color: var(--text-muted);
   max-width: 32rem;
@@ -225,8 +225,10 @@
 /* System diagram: HTML boxes and CSS arrows, top to bottom. The rocket and
    Manta span the width, the laptop and Remora share the bottom row. Every
    arrow sits a little in from the left edge of the box above it, with its
-   label beside it, so the arrows and labels line up. */
-.gs-system { margin: 0; width: 100%; }
+   label beside it, so the arrows and labels line up. Kept to the width the
+   text needs, against the page's right edge, so the boxes aren't mostly
+   empty. */
+.gs-system { margin: 0; width: 100%; max-width: 34rem; justify-self: end; }
 .sys {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -315,13 +317,13 @@
 /* The drawing comes first in the markup, so on a phone it shows above the
    text for both parts. On wide screens Manta has it on the left and Remora
    (.gs-part--flip) on the right. */
-.gs-part { padding: clamp(2rem, 4vw, 3rem) 0; }
+.gs-part { padding: clamp(1.5rem, 3vw, 2.25rem) 0; }
 .gs-part--flip .gs-fig { order: 2; }
 
 .gs-fig { margin: 0; justify-self: center; width: 100%; }
 .gs-fig img { width: 100%; height: auto; object-fit: contain; }
-.gs-fig--manta  { max-width: 560px; }
-.gs-fig--remora { max-width: 400px; }
+.gs-fig--manta  { max-width: 460px; }
+.gs-fig--remora { max-width: 330px; }
 /* Same fade as the card: the crop's right edge cuts through Manta's frame tubes */
 .gs-fig--remora img {
   -webkit-mask-image: linear-gradient(to right, #000 72%, transparent 98%);
@@ -522,7 +524,10 @@
   color: var(--hero-text);
   margin-bottom: 0.3rem;
 }
-.parts-table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+.parts-table { width: 100%; border-collapse: collapse; font-size: 0.92rem; table-layout: fixed; }
+/* The same column widths in both tables, so Qty lines up when they stack */
+.parts-table thead th:nth-child(1) { width: 9.5rem; }
+.parts-table thead th:nth-child(2) { width: 3rem; }
 .parts-table th,
 .parts-table td {
   text-align: left;
@@ -532,7 +537,7 @@
 }
 .parts-table thead th { font-size: 0.8rem; font-weight: 600; color: var(--panel-avionics-desc); padding-top: 0.2rem; }
 .parts-part { font-weight: 600; color: var(--hero-text); white-space: nowrap; }
-.parts-qty { color: var(--panel-avionics-desc); width: 2.5rem; }
+.parts-qty { color: var(--panel-avionics-desc); }
 .parts-what { color: var(--panel-avionics-desc); line-height: 1.5; padding-right: 0; }
 .parts-toggle { display: none; }
 
@@ -575,7 +580,8 @@
   .parts { grid-template-columns: minmax(0, 1fr); }
 }
 /* Everything stacks: picture, then text (the overview keeps its text first).
-   Text columns stay a comfortable width, centered. The explorer's caption
+   Everything starts at the page's left edge, like the labels, the 3D board
+   and the tables, and text stays a comfortable width. The explorer's caption
    goes right under the picture, like a figure caption, then the views in
    two columns, then the switch. */
 @media (max-width: 900px) {
@@ -584,8 +590,9 @@
   .gs-part--flip .gs-fig { order: 0; }
   .gs-part-text,
   .gs-project-text,
-  .gs-board-text { justify-self: center; width: 100%; max-width: 36rem; }
-  .gs-system { max-width: 36rem; }
+  .gs-board-text { justify-self: start; width: 100%; max-width: 36rem; }
+  .gs-fig { justify-self: start; }
+  .gs-system { justify-self: start; max-width: 36rem; }
 
   .ex-panel { display: flex; flex-direction: column; gap: 1.1rem; }
   .ex-controls { display: contents; }
@@ -634,8 +641,13 @@
   .parts-toggle:focus-visible { outline: 2px solid #FFB59C; outline-offset: 2px; }
 }
 @media (max-width: 640px) {
-  .gs-part { padding: 1.75rem 0; }
-  .gs-lede p { font-size: 1.05rem; }
+  .gs-part { padding: 1.5rem 0; }
+  /* The 3D board fills its box on a phone, so the hint and RESET get smaller
+     and both go along the top, which the board never reaches as it turns */
+  .gs-board-viewer .av-hint,
+  .gs-board-viewer .av-reset { top: 6px; font-size: 0.62rem; line-height: 1.2; padding: 0.15rem 0.4rem; }
+  .gs-board-viewer .av-hint { bottom: auto; left: 6px; }
+  .gs-board-viewer .av-reset { right: 6px; }
   .gs-close { padding-bottom: 4.5rem; }
   .gs-actions { width: 100%; }
   .gs-btn { flex: 1 1 auto; }
