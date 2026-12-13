@@ -134,8 +134,8 @@
         <div class="gs-part-text">
           <h2 class="gs-h2" id="gs-manta">Manta</h2>
           <p class="gs-part-sub">Three-channel LoRa telemetry receiver</p>
-          <p>Manta is the receiver. It has three LoRa radios on <a class="gs-link" href="#manta-board">my custom circuit board</a>, one for each rocket, and logs every flight to a microSD card.</p>
-          <p>Each of its three arms holds a simple antenna, or a Remora with a Yagi antenna that hears much farther.</p>
+          <p>Manta is the receiver. <a class="gs-link" href="#manta-board">My custom PCB</a> inside it carries three LoRa radios, one per rocket, and logs every flight to microSD.</p>
+          <p>Each arm holds an omni antenna, or a Remora with a high-gain Yagi for more range.</p>
         </div>
       </div>
     </section>
@@ -151,7 +151,7 @@
         <div class="gs-part-text">
           <h2 class="gs-h2" id="gs-remora">Remora</h2>
           <p class="gs-part-sub">Azimuth-elevation antenna tracker</p>
-          <p>Remora bolts onto one of Manta's arms and keeps a Yagi antenna pointed at the rocket. It turns and tilts by comparing the rocket's GPS position with its own.</p>
+          <p>Remora bolts onto one of Manta's arms and keeps a Yagi pointed at the rocket. It sets azimuth and elevation by comparing the rocket's GPS position with its own.</p>
         </div>
       </div>
     </section>
@@ -250,8 +250,8 @@
   </footer>
 
   <!-- The 3D board, and everything Manta that comes from js/manta-data.js -->
-  <script type="module" src="../js/board-viewers.js?v=8"></script>
-  <script type="module" src="../js/manta.js?v=8"></script>
+  <script type="module" src="../js/board-viewers.js?v=9"></script>
+  <script type="module" src="../js/manta.js?v=9"></script>
   <script src="../js/main.js?v=23"></script>
   <script src="../js/fish-logo.js?v=2"></script>
   <script src="../js/ground-station.js?v=2"></script>

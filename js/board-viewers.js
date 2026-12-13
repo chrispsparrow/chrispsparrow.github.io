@@ -12,7 +12,7 @@
    CDN at runtime. */
 import './vendor/model-viewer-4.3.1.min.js';
 import { applyLookToModelViewer, MANTA_LOOK } from './board-look.js?v=2';
-import { MANTA, siteUrl } from './manta-data.js?v=8';
+import { MANTA, siteUrl } from './manta-data.js?v=9';
 
 await customElements.whenDefined('model-viewer');
 const MV = customElements.get('model-viewer');

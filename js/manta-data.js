@@ -77,7 +77,7 @@ export const MANTA = {
   project: {
     heading: 'What it does',
     text: [
-      'When our team launches rockets, we need to see where each one is during the flight and find it after it lands. The ground station follows up to 3 rockets at once and shows each flight live on a laptop or phone.',
+      'The ground station receives telemetry from up to 3 rockets at once over 900 MHz LoRa. It logs every flight and streams it live to a laptop or phone, so we can follow each rocket and find it after it lands.',
     ],
     /* The system diagram, beside the text on wide screens and under it on
        narrow ones. Plain HTML boxes and arrows, so the text stays readable at
@@ -87,13 +87,13 @@ export const MANTA = {
     system: {
       label: 'How the ground station connects the rocket, Manta, Remora and the Flight Console',
       nodes: {
-        rocket: { title: 'Rocket', text: '[Dogtooth](projects/avionics-pcb.html) or any board with GPS and a LoRa radio' },
-        manta: { title: 'Manta', text: 'Picks up every rocket and logs its data', kind: 'station' },
-        remora: { title: 'Remora', text: 'Up to 3 motorized antenna mounts', kind: 'station' },
+        rocket: { title: 'Rocket', text: '[Dogtooth](projects/avionics-pcb.html) or any board with a LoRa radio' },
+        manta: { title: 'Manta', text: 'Receives and logs every rocket\'s telemetry', kind: 'station' },
+        remora: { title: 'Remora', text: 'Up to 3 motorized Yagi mounts', kind: 'station' },
         laptop: { title: 'Laptop or phone', text: 'Runs the [Flight Console](flight-console/)' },
       },
       links: {
-        rocketManta: 'LoRa radio, 900 MHz',
+        rocketManta: 'LoRa, 900 MHz',
         mantaLaptop: 'Bluetooth or USB-C',
         mantaRemora: 'RS-485 cable',
       },
@@ -103,7 +103,7 @@ export const MANTA = {
        board is ordered or built. Nothing shows differently. */
     status: {
       label: 'Where it stands',
-      text: 'Dogtooth and the Flight Console already work. The Manta board is routed and not ordered yet, and Remora comes after Manta.',
+      text: 'Dogtooth and the Flight Console work today. The Manta board is routed but not ordered yet, and Remora comes next.',
       placeholder: true,
     },
   },
@@ -115,8 +115,8 @@ export const MANTA = {
     /* Two short paragraphs: what the board does, then its shape and power.
        The bus-level wiring shows in the explorer's Nets tab. */
     overview: [
-      'This is the board inside Manta\'s box. A SAMD51 microcontroller runs the three LoRa radios, the GPS and Bluetooth modules and the microSD card, and talks to the Remoras over RS-485.',
-      'I made it a triangle with its corners cut off, so each radio sits on its own edge next to its antenna connector. It has white solder mask and runs on a 2-cell battery that charges over USB-C.',
+      'This board sits inside Manta\'s box. A 120 MHz SAMD51 runs the three LoRa radios on one shared SPI bus, the GPS and Bluetooth modules and a microSD card, and talks to the Remoras over RS-485.',
+      'The outline is a truncated triangle, a hexagon with three long edges and three short ones. Each radio sits on a short edge, right next to its antenna connector. The board runs on a 2S lithium-ion battery that charges from USB-C Power Delivery at up to 15 V.',
     ],
   },
 
@@ -139,7 +139,7 @@ export const MANTA = {
      new one. */
   explorer: {
     heading: 'Layout and renders',
-    intro: 'Every picture here comes straight from KiCad.',
+    intro: 'Every picture here is drawn from the KiCad board file.',
     aspect: [4, 3],
     background: '#001023',
     tabs: [
@@ -158,7 +158,7 @@ export const MANTA = {
             caption: 'All four copper layers and both silkscreens, with every trace drawn over the pours.',
             alt: 'The whole Manta board layout seen from the top in KiCad, with every trace on all four copper layers drawn over the copper pours and both silkscreens.' },
           { id: 'traces', label: 'Traces only', images: { net: 'traces-net', classic: 'traces-classic' },
-            caption: 'All four copper layers with the pours hidden, so every trace shows.',
+            caption: 'All four copper layers with the pours and silkscreen hidden.',
             alt: 'The Manta board layout with the copper pours hidden, showing every trace on all four layers.' },
           { id: 'front', label: 'Front', images: { net: 'front-net', classic: 'front-classic' },
             caption: 'Front copper and silkscreen only.',
@@ -167,10 +167,10 @@ export const MANTA = {
             caption: 'The board flipped over, with the back copper on top.',
             alt: 'The Manta board layout flipped to show the back, with the back copper on top.' },
           { id: 'ground', label: 'Ground plane', images: { classic: 'ground-classic' },
-            caption: 'The inner ground layer, one solid plane under the whole board.',
+            caption: 'In1.Cu, one solid ground plane under the whole board.',
             alt: 'The Manta board layout with the inner ground plane highlighted and the other layers dimmed.' },
           { id: 'power', label: 'Power layer', images: { classic: 'power-classic' },
-            caption: 'The inner power layer, split into 3.3 V, 5 V and battery planes.',
+            caption: 'In2.Cu, split into 3.3 V, 5 V and battery planes.',
             alt: 'The Manta board layout with the inner power layer highlighted, split into 3.3 volt, 5 volt and battery planes.' },
           { id: 'copper', label: 'Copper only', hidden: true, images: { net: 'copper-net', classic: 'copper-classic' },
             caption: 'All four copper layers with the pours filled and the silkscreen turned off.',
@@ -216,16 +216,16 @@ export const MANTA = {
         defaultView: 'mcu', defaultVariant: 'net',
         views: [
           { id: 'mcu', label: 'Microcontroller', images: { net: 'mcu-net', classic: 'mcu-classic' },
-            caption: 'The SAMD51 with its crystal, decoupling capacitors and status LEDs.',
+            caption: 'The 100-pin SAMD51 with its crystal, decoupling capacitors and status LEDs.',
             alt: 'Close-up of the microcontroller area of the Manta layout, with net names on the traces.' },
           { id: 'radio', label: 'Radio 1', images: { net: 'radio-net', classic: 'radio-classic' },
-            caption: 'Radio 1, one of the three LoRa modules, with its antenna connector.',
+            caption: 'Radio 1, an E22-900M30S LoRa module, with its U.FL antenna connector.',
             alt: 'Close-up of the Radio 1 module area of the Manta layout.' },
           { id: 'power', label: 'Regulators', images: { net: 'power-net', classic: 'power-classic' },
-            caption: 'The 5 V and 3.3 V regulators and their inductors.',
+            caption: 'The two TPS62933 buck converters for 5 V and 3.3 V, with their inductors.',
             alt: 'Close-up of the regulator area of the Manta layout.' },
           { id: 'usb', label: 'USB-C and charger', images: { net: 'usb-net', classic: 'usb-classic' },
-            caption: 'The USB-C connector, the power delivery chip and the battery charger.',
+            caption: 'The USB-C connector, the STUSB4500 PD controller and the BQ25798 charger with its inductor.',
             alt: 'Close-up of the USB-C connector and battery charger area of the Manta layout.' },
         ],
       },
@@ -252,9 +252,10 @@ export const MANTA = {
 
   /* ── Parts list (part numbers are fine on the project page) ────────── */
   /* Checked against hardware\PARTS.md, hardware\MCU_PIN_PLAN.md and the
-     Value fields in the routed .kicad_pcb (2026-12-12). The rows only say
-     what each part is for. intro is empty, and an empty intro is skipped. On
-     phones the second group folds away behind a button. */
+     Value fields in the routed .kicad_pcb (2026-12-12, specs 2026-12-13).
+     Each row says what the part is in engineering terms, then what it does
+     here. intro is empty, and an empty intro is skipped. On phones the
+     second group folds away behind a button. */
   parts: {
     heading: 'Main parts',
     intro: '',
@@ -264,22 +265,23 @@ export const MANTA = {
       {
         label: 'Radios and data',
         rows: [
-          { part: 'ATSAMD51N20A', qty: 1, what: 'The microcontroller that runs the board.' },
-          { part: 'E22-900M30S', qty: 3, what: 'LoRa radio modules, one per rocket.' },
-          { part: 'SAM-M10Q', qty: 1, what: 'GPS module for Manta\'s own position, which Remora needs for aiming.' },
-          { part: 'E104-BT5005A', qty: 1, what: 'Bluetooth Low Energy module for the laptop or phone.' },
-          { part: 'THVD1450', qty: 1, what: 'RS-485 transceiver for the Remora bus.' },
-          { part: 'Hirose DM3AT', qty: 1, what: 'Push-push microSD card socket for the logs.' },
+          { part: 'ATSAMD51N20A', qty: 1, what: '100-pin Arm Cortex-M4F MCU at 120 MHz, with 1 MB of flash.' },
+          { part: 'E22-900M30S', qty: 3, what: '1 W LoRa modules built on the SX1262, one per rocket.' },
+          { part: 'SAM-M10Q', qty: 1, what: 'GNSS module with a patch antenna, for Manta\'s own position.' },
+          { part: 'E104-BT5005A', qty: 1, what: 'Bluetooth Low Energy module.' },
+          { part: 'THVD1450', qty: 1, what: 'Half-duplex RS-485 transceiver for the Remora bus.' },
+          { part: 'Hirose DM3AT', qty: 1, what: 'Push-push microSD socket on its own SPI bus.' },
         ],
       },
       {
         label: 'Power',
         rows: [
-          { part: 'STUSB4500', qty: 1, what: 'Asks a USB-C charger for 15 V, 9 V or 5 V.' },
-          { part: 'BQ25798', qty: 1, what: 'Charges the 2-cell battery and runs the board while it charges.' },
-          { part: 'MAX17263', qty: 1, what: 'Fuel gauge that tracks how much charge is left.' },
-          { part: 'TPS62933', qty: 2, what: 'Step-down regulators for the 5 V and 3.3 V rails.' },
-          { part: 'TPS2595', qty: 3, what: 'Electronic fuses that switch power to each Remora port and limit its current.' },
+          { part: 'STUSB4500', qty: 1, what: 'USB-C Power Delivery sink controller for 15 V, 9 V or 5 V.' },
+          { part: 'BQ25798', qty: 1, what: 'Buck-boost charger for the 2S battery, with power path.' },
+          { part: 'MAX17263', qty: 1, what: 'Fuel gauge on a 10 mΩ sense resistor.' },
+          { part: 'TPS62933', qty: 2, what: '3 A synchronous buck converters for the 5 V and 3.3 V rails.' },
+          { part: 'MCP1703', qty: 1, what: 'Always-on 3.3 V LDO for the fuel gauge and GPS backup.' },
+          { part: 'TPS2595', qty: 3, what: 'eFuses with a 2.5 A current limit, one per Remora port.' },
         ],
       },
     ],

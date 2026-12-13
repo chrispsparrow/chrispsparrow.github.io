@@ -11,7 +11,7 @@
      explorer           the tabbed board explorer (layers, nets, close-ups, assembly)
      parts              the grouped parts list
    ============================================================ */
-import { MANTA, siteUrl } from './manta-data.js?v=8';
+import { MANTA, siteUrl } from './manta-data.js?v=9';
 
 const REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
