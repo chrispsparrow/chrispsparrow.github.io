@@ -925,6 +925,11 @@ body.intro-active { overflow: hidden; background: var(--hero-bg); }
   background-color: var(--panel-avionics);
   --poster-color: var(--panel-avionics);
 }
+/* Manta viewers only: on touch screens RESET gets an invisible tap area
+   44px tall around it. It looks the same. */
+@media (pointer: coarse) {
+  .card-viewer--navy .av-reset::before { content: ''; position: absolute; inset: -9px -7px; }
+}
 
 /* ── Firmware panel (charcoal) text + interactive flight chart ── */
 .panel-firmware .work-row-title { color: var(--hero-text); }

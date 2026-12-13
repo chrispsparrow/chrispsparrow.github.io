@@ -76,8 +76,7 @@ export const MANTA = {
   project: {
     heading: 'What it does',
     text: [
-      'When our team launches rockets, we need to see where each one is during the flight and find it after it lands. The ground station follows up to 3 rockets at once. It listens to the GPS and radio board in each one, logs every position and sends the flights to the [Flight Console](flight-console/) live.',
-      'It has two parts. Manta is the box on the tripod, built around my custom circuit board. Remora is a motorized mount that keeps an antenna pointed at a rocket.',
+      'When our team launches rockets, we need to see where each one is during the flight and find it after it lands. The ground station follows up to 3 rockets at once and shows each flight live on a laptop or phone.',
     ],
     /* The system diagram. Plain HTML boxes and arrows, so the text stays
        readable at every screen width. Wide screens: rocket, Manta and the
@@ -88,9 +87,9 @@ export const MANTA = {
       label: 'How the ground station connects the rocket, Manta, Remora and the Flight Console',
       nodes: {
         rocket: { title: 'Rocket', text: '[Dogtooth](projects/avionics-pcb.html) or any board with GPS and a LoRa radio' },
-        manta: { title: 'Manta', text: 'One LoRa radio per rocket, and a microSD card for the log', kind: 'station' },
-        remora: { title: 'Remora', text: 'Up to 3, one per arm. Each aims a Yagi antenna.', kind: 'station' },
-        laptop: { title: 'Laptop or phone', text: 'Shows the flight in the Flight Console' },
+        manta: { title: 'Manta', text: 'Picks up every rocket and logs the data to a microSD card', kind: 'station' },
+        remora: { title: 'Remora', text: 'Up to 3 motorized antenna mounts', kind: 'station' },
+        laptop: { title: 'Laptop or phone', text: 'Runs the [Flight Console](flight-console/)' },
       },
       links: {
         rocketManta: 'LoRa radio, 900 MHz',
@@ -113,8 +112,8 @@ export const MANTA = {
     title: 'The Manta board',
     subtitle: 'Four-layer PCB, 154 by 130 mm',
     overview: [
-      'This is my custom board inside Manta\'s box. It\'s a triangle with its corners cut off, so each of the three radios sits along its own edge with its antenna connector, and three mounting holes hold it in the box.',
-      'The two inner layers are a solid ground plane and a power layer. I went with white solder mask and black silkscreen. It runs on a 2-cell battery that charges over USB-C, and it can power up to three Remora trackers.',
+      'The board is a triangle with its corners cut off, so each of the three radios sits along its own edge with its antenna connector. Three mounting holes hold it in Manta\'s box.',
+      'The two inner layers are a solid ground plane and a power layer. I went with white solder mask and black silkscreen. It runs on a 2-cell battery that charges over USB-C, and it powers the Remoras too.',
     ],
   },
 
@@ -134,7 +133,7 @@ export const MANTA = {
      line). */
   explorer: {
     heading: 'Layout and renders',
-    intro: 'Pictures straight from KiCad. The first three tabs are flat views of the routed board, and Assembly shows 3D renders with and without the parts.',
+    intro: 'Every picture here comes straight from KiCad. The first three tabs are flat views of the routed board, and Assembly has 3D renders with and without the parts.',
     aspect: [4, 3],
     background: '#001023',
     tabs: [
