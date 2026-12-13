@@ -1348,8 +1348,12 @@ body.intro-active { overflow: hidden; background: var(--hero-bg); }
    The text is a step smaller than it was, so the four lines fit beside the
    pictures and the card stays about as tall as it was before the board.
    Below 1200px the text goes on top and the pictures under it, still three
-   across (side by side, the text column got too narrow). On phones three across would be about 70px tall, so the board gets
-   its own row under the two drawings. */
+   across (side by side, the text column got too narrow). From 760px to
+   1199px the bullets sit beside the title, starting right above the Remora
+   drawing, and the pictures keep to the left edge, so the text and the
+   pictures share their left edges. Under 760px the status line would wrap,
+   so the bullets go under the title. On phones three across would be about
+   70px tall, so the board gets its own row under the two drawings. */
 .soon-card--board {
   grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
   column-gap: clamp(2rem, 3.5vw, 3rem);
@@ -1422,6 +1426,23 @@ body.intro-active { overflow: hidden; background: var(--hero-bg); }
 @media (max-width: 1199px) {
   .soon-card--board { grid-template-columns: minmax(0, 1fr); row-gap: 1.25rem; --soon-fig-h: 195px; --soon-fig-gap: 1.25rem; }
   .soon-card--board .soon-list { max-width: 40rem; }
+}
+/* The first column is exactly as wide as the Manta drawing under it: the
+   picture row's width (capped like .soon-figs) less its two gaps, times
+   Manta's share of the row (1.3928 / 3.8497). */
+@media (min-width: 760px) and (max-width: 1199px) {
+  .soon-card--board .soon-figs { margin-inline: 0 auto; }
+  .soon-card--board .soon-text {
+    display: grid;
+    grid-template-columns:
+      calc((min(100%, var(--soon-fig-h) * 3.8497 + 2 * var(--soon-fig-gap)) - 2 * var(--soon-fig-gap)) * 0.361794)
+      minmax(0, 1fr);
+    grid-template-rows: auto auto auto 1fr;
+    column-gap: var(--soon-fig-gap);
+    align-items: start;
+  }
+  .soon-card--board .soon-text > :not(.soon-list) { grid-column: 1; }
+  .soon-card--board .soon-list { grid-column: 2; grid-row: 1 / 5; max-width: none; margin: 0; }
 }
 @media (max-width: 640px) {
   .soon-card--board .soon-figs { flex-wrap: wrap; max-width: none; row-gap: 1.25rem; --soon-fig-gap: 0.75rem; }
