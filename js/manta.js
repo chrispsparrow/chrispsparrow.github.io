@@ -11,7 +11,7 @@
      explorer           the tabbed board explorer (layers, nets, close-ups, assembly)
      parts              the grouped parts list
    ============================================================ */
-import { MANTA, siteUrl } from './manta-data.js?v=4';
+import { MANTA, siteUrl } from './manta-data.js?v=5';
 
 const REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -65,9 +65,9 @@ spots('parts-heading').forEach((n) => { n.textContent = MANTA.parts.heading; });
 
 /* ── System diagram ───────────────────────────────────────────
    Plain HTML boxes and CSS arrows, so the text is real text at real sizes on
-   every screen. css/ground-station.css places the pieces: a row with Remora
-   under Manta on wide screens, a column with the laptop and Remora side by
-   side on phones. The DOM order reads as sentences for screen readers. */
+   every screen. css/ground-station.css places the pieces top to bottom: the
+   rocket, then Manta, then the laptop and Remora side by side. The DOM order
+   reads as sentences for screen readers. */
 spots('system').forEach((fig) => {
   const { nodes, links, label } = MANTA.project.system;
   const node = (key) => {

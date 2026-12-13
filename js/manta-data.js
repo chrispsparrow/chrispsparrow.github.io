@@ -78,16 +78,16 @@ export const MANTA = {
     text: [
       'When our team launches rockets, we need to see where each one is during the flight and find it after it lands. The ground station follows up to 3 rockets at once and shows each flight live on a laptop or phone.',
     ],
-    /* The system diagram. Plain HTML boxes and arrows, so the text stays
-       readable at every screen width. Wide screens: rocket, Manta and the
-       laptop in a row, with Remora under Manta. Phones: rocket, then Manta,
-       then the laptop and Remora side by side. kind 'station' marks the two
-       parts of the ground station. */
+    /* The system diagram, beside the text on wide screens and under it on
+       narrow ones. Plain HTML boxes and arrows, so the text stays readable at
+       every screen width: the rocket, then Manta, then the laptop and Remora
+       side by side. kind 'station' marks the two parts of the ground station
+       (they get the salmon dot). Keep each box to a few words. */
     system: {
       label: 'How the ground station connects the rocket, Manta, Remora and the Flight Console',
       nodes: {
         rocket: { title: 'Rocket', text: '[Dogtooth](projects/avionics-pcb.html) or any board with GPS and a LoRa radio' },
-        manta: { title: 'Manta', text: 'Picks up every rocket and logs the data to a microSD card', kind: 'station' },
+        manta: { title: 'Manta', text: 'Picks up every rocket and logs its data', kind: 'station' },
         remora: { title: 'Remora', text: 'Up to 3 motorized antenna mounts', kind: 'station' },
         laptop: { title: 'Laptop or phone', text: 'Runs the [Flight Console](flight-console/)' },
       },
@@ -111,10 +111,11 @@ export const MANTA = {
   board: {
     title: 'The Manta board',
     subtitle: 'Four-layer PCB, 154 by 130 mm',
+    /* Two short paragraphs: what the board does, then its shape and power.
+       The bus-level wiring shows in the explorer's Nets tab. */
     overview: [
-      'This is the board inside Manta\'s box. A SAMD51 microcontroller runs all of it. The three radios share one SPI bus, the GPS and Bluetooth modules each get a UART, the microSD card has its own SPI bus, and the three Remora ports share one RS-485 bus. The power chips report over I²C.',
-      'I made it a triangle with its corners cut off, so each of the three radios sits along its own edge with its antenna connector. Three mounting holes hold it in the box.',
-      'The two inner layers are a solid ground plane and a power layer. I went with white solder mask and black silkscreen. It runs on a 2-cell battery that charges over USB-C, and it powers the Remoras too.',
+      'This is the board inside Manta\'s box. A SAMD51 microcontroller runs the three LoRa radios, the GPS and Bluetooth modules and the microSD card, and talks to the Remoras over RS-485.',
+      'I made it a triangle with its corners cut off, so each radio sits on its own edge next to its antenna connector. It has white solder mask and runs on a 2-cell battery that charges over USB-C.',
     ],
   },
 
@@ -134,7 +135,7 @@ export const MANTA = {
      line). */
   explorer: {
     heading: 'Layout and renders',
-    intro: 'Every picture here comes straight from KiCad. The first three tabs are flat views of the routed board, and Assembly has 3D renders with and without the parts.',
+    intro: 'Every picture here comes straight from KiCad.',
     aspect: [4, 3],
     background: '#001023',
     tabs: [
@@ -147,22 +148,22 @@ export const MANTA = {
         defaultView: 'everything', defaultVariant: 'net',
         views: [
           { id: 'everything', label: 'Everything', images: { net: 'everything-net', classic: 'everything-classic' },
-            caption: 'The whole board from the top, with all four copper layers, the copper pours and both silkscreens.',
+            caption: 'The whole board from the top, with all four copper layers and both silkscreens.',
             alt: 'The whole Manta board layout seen from the top in KiCad, with every copper layer, the copper pours and both silkscreens showing.' },
           { id: 'traces', label: 'Traces only', images: { net: 'traces-net', classic: 'traces-classic' },
             caption: 'All four copper layers with the pours hidden, so every trace shows.',
             alt: 'The Manta board layout with the copper pours hidden, showing every trace on all four layers.' },
           { id: 'front', label: 'Front', images: { net: 'front-net', classic: 'front-classic' },
-            caption: 'Front copper and front silkscreen only, with the part outlines.',
+            caption: 'Front copper and silkscreen only.',
             alt: 'The front side of the Manta board layout, front copper and front silkscreen only.' },
           { id: 'back', label: 'Back', images: { net: 'back-net', classic: 'back-classic' },
-            caption: 'The board flipped over, as if you turned it in your hand, with the back copper on top.',
+            caption: 'The board flipped over, with the back copper on top.',
             alt: 'The Manta board layout flipped to show the back, with the back copper on top.' },
           { id: 'ground', label: 'Ground plane', images: { classic: 'ground-classic' },
-            caption: 'The inner ground layer, with everything else dimmed. It is one solid plane under the whole board.',
+            caption: 'The inner ground layer, one solid plane under the whole board.',
             alt: 'The Manta board layout with the inner ground plane highlighted and the other layers dimmed.' },
           { id: 'power', label: 'Power layer', images: { classic: 'power-classic' },
-            caption: 'The inner power layer, with everything else dimmed. It is split into 3.3 V, 5 V and battery planes.',
+            caption: 'The inner power layer, split into 3.3 V, 5 V and battery planes.',
             alt: 'The Manta board layout with the inner power layer highlighted, split into 3.3 volt, 5 volt and battery planes.' },
           { id: 'copper', label: 'Copper only', hidden: true, images: { net: 'copper-net', classic: 'copper-classic' },
             caption: 'All four copper layers with the pours filled and the silkscreen turned off.',
@@ -181,22 +182,22 @@ export const MANTA = {
         defaultView: 'hl-radio', defaultVariant: 'classic',
         views: [
           { id: 'hl-radio', label: 'Radio SPI bus', images: { classic: 'hl-radio-classic' },
-            caption: 'The SPI bus the three radios share, out to the expansion header too, plus each radio\'s select, busy, reset and alert lines.',
+            caption: 'The SPI bus the three radios share, plus each radio\'s control lines.',
             alt: 'The Manta board layout with the radio SPI bus and radio control lines highlighted.' },
           { id: 'hl-gpsbt', label: 'GPS and Bluetooth', images: { classic: 'hl-gpsbt-classic' },
-            caption: 'The two UARTs from the microcontroller, one to the GPS module and one to the Bluetooth module.',
+            caption: 'Two UARTs, one to the GPS module and one to the Bluetooth module.',
             alt: 'The Manta board layout with the GPS and Bluetooth UART lines highlighted.' },
           { id: 'hl-sd', label: 'microSD', images: { classic: 'hl-sd-classic' },
-            caption: 'The microSD card\'s own SPI bus and its card-detect line.',
+            caption: 'The microSD card\'s own SPI bus.',
             alt: 'The Manta board layout with the microSD SPI lines highlighted.' },
           { id: 'hl-rs485', label: 'Remora bus', images: { classic: 'hl-rs485-classic' },
-            caption: 'The RS-485 bus out to the three Remora ports, plus each port\'s enable, present, fault and power lines.',
+            caption: 'The RS-485 bus out to the three Remora ports, plus each port\'s control lines.',
             alt: 'The Manta board layout with the Remora RS-485 bus highlighted.' },
           { id: 'hl-usb', label: 'USB-C', images: { classic: 'hl-usb-classic' },
             caption: 'The USB-C data, CC and VBUS lines.',
             alt: 'The Manta board layout with the USB-C lines highlighted.' },
           { id: 'hl-power', label: 'Power rails', images: { classic: 'hl-power-classic' },
-            caption: 'The battery, system, USB, 5 V, 3.3 V and Remora power nets.',
+            caption: 'The battery, USB, 5 V, 3.3 V and Remora power nets.',
             alt: 'The Manta board layout with the power nets highlighted.' },
         ],
       },
@@ -208,16 +209,16 @@ export const MANTA = {
         defaultView: 'mcu', defaultVariant: 'net',
         views: [
           { id: 'mcu', label: 'Microcontroller', images: { net: 'mcu-net', classic: 'mcu-classic' },
-            caption: 'The SAMD51 in the middle of the board, with its crystal, decoupling capacitors and status LEDs. Zoomed in this far, KiCad prints the net names on the traces.',
+            caption: 'The SAMD51 with its crystal, decoupling capacitors and status LEDs.',
             alt: 'Close-up of the microcontroller area of the Manta layout, with net names on the traces.' },
           { id: 'radio', label: 'Radio 1', images: { net: 'radio-net', classic: 'radio-classic' },
-            caption: 'Radio 1 at the top edge, one of the three LoRa modules, with its RF switch lines and antenna connector.',
+            caption: 'Radio 1, one of the three LoRa modules, with its antenna connector.',
             alt: 'Close-up of the Radio 1 module area of the Manta layout.' },
           { id: 'power', label: 'Regulators', images: { net: 'power-net', classic: 'power-classic' },
-            caption: 'The 5 V and 3.3 V regulators and their inductors, just below the microcontroller.',
+            caption: 'The 5 V and 3.3 V regulators and their inductors.',
             alt: 'Close-up of the regulator area of the Manta layout.' },
           { id: 'usb', label: 'USB-C and charger', images: { net: 'usb-net', classic: 'usb-classic' },
-            caption: 'The USB-C connector on the bottom edge, with the power delivery chip and the battery charger.',
+            caption: 'The USB-C connector, the power delivery chip and the battery charger.',
             alt: 'Close-up of the USB-C connector and battery charger area of the Manta layout.' },
         ],
       },
@@ -229,13 +230,13 @@ export const MANTA = {
         defaultView: 'top', defaultVariant: 'on',
         views: [
           { id: 'top', label: 'Top', images: { on: 'assembly-top-on', off: 'assembly-top-off' },
-            caption: 'KiCad\'s 3D render, straight down on the front of the board.',
+            caption: 'Straight down on the front of the board.',
             alt: { on: 'KiCad 3D render of the Manta board from above with all its parts.', off: 'KiCad 3D render of the bare Manta board from above.' } },
           { id: 'angle', label: 'Angled', images: { on: 'assembly-angle-on', off: 'assembly-angle-off' },
-            caption: 'An angled render that shows how tall the radios and connectors stand.',
+            caption: 'An angle that shows how tall the radios and connectors stand.',
             alt: { on: 'KiCad 3D render of the Manta board at an angle with all its parts.', off: 'KiCad 3D render of the bare Manta board at an angle.' } },
           { id: 'back', label: 'Back', images: { on: 'assembly-back-on', off: 'assembly-back-off' },
-            caption: 'The back, with the Manta art and the team credits. Every part is on the front, so only the through-hole pins change.',
+            caption: 'The back, with the Manta art. Every part is on the front, so only the through-hole pins change.',
             alt: { on: 'KiCad 3D render of the back of the Manta board, showing the through-hole pins.', off: 'KiCad 3D render of the back of the bare Manta board with its silkscreen art.' } },
         ],
       },
@@ -244,8 +245,7 @@ export const MANTA = {
 
   /* ── Parts list (part numbers are fine on the project page) ────────── */
   /* Checked against hardware\PARTS.md, hardware\MCU_PIN_PLAN.md and the
-     Value fields in the routed .kicad_pcb (2026-12-12). The board-level
-     wiring is the first paragraph of board.overview, so the rows only say
+     Value fields in the routed .kicad_pcb (2026-12-12). The rows only say
      what each part is for. intro is empty, and an empty intro is skipped. On
      phones the second group folds away behind a button. */
   parts: {

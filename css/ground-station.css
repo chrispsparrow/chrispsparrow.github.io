@@ -136,7 +136,49 @@
   .gs-nav-hero .nav-links a.nav-resume:hover { background: rgba(244,242,237,0.12); border-color: var(--hero-text); }
 }
 
-/* ── 3 and 4. Manta and Remora ─────────────────────────────── */
+/* ── The page grid ─────────────────────────────────────────────
+   Every two-column row on the page (the project overview, Manta, Remora,
+   the board's intro, the explorer and the parts list) uses the same two
+   columns: a wide one (7 parts) for the picture and a narrow one (5 parts)
+   for the text, with the same gap. The rows take turns: picture on the left
+   (.gs-row), then picture on the right (.gs-row--flip). So every text column
+   on the left starts at the page's left edge, and every text column on the
+   right starts at the same line. Below 900px everything stacks. */
+.gs-main { --gs-gap: clamp(2rem, 5vw, 4.5rem); }
+.gs-row {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  column-gap: var(--gs-gap);
+  align-items: center;
+}
+.gs-row--flip { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); }
+
+/* Headings and body text, the same in every section. The part headings
+   (Manta, Remora, the board) are one size, and the body text matches the
+   project pages (1rem, loose line height). */
+.gs-h2 {
+  font-size: clamp(1.9rem, 3vw, 2.5rem);
+  font-weight: 700;
+  line-height: 1.05;
+  color: var(--text);
+  margin-bottom: 0.5rem;
+}
+.gs-part-sub {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--soon-text);
+  margin-bottom: 1.1rem;
+}
+.gs-part-text p:not(.gs-part-sub),
+.gs-board-overview p {
+  font-size: 1rem;
+  line-height: 1.75;
+  color: var(--text-muted);
+  max-width: 32rem;
+}
+.gs-part-text p:not(.gs-part-sub) + p,
+.gs-board-overview p + p { margin-top: 0.9rem; }
+
 /* An inline link underlined in the salmon accent, like the card's .soon-link */
 .gs-link {
   color: var(--text);
@@ -150,50 +192,349 @@
 .gs-link:hover { color: var(--soon-text); }
 .gs-link:focus-visible { outline: 2px solid var(--soon-text); outline-offset: 2px; }
 
+/* ── 2. The project ────────────────────────────────────────────
+   The lead text and where the project stands on the left, the system
+   diagram on the right. */
+.gs-project { padding: clamp(3.5rem, 7vw, 5.5rem) 0 clamp(2rem, 4vw, 3rem); }
+.gs-lede p {
+  font-size: 1.12rem;
+  line-height: 1.7;
+  color: var(--text-muted);
+  max-width: 32rem;
+}
+.gs-lede p + p { margin-top: 0.9rem; }
+/* Where it stands: a small label with the pulsing dot, the text under it */
+.gs-status-line {
+  margin-top: 1.5rem;
+  padding-top: 1.1rem;
+  border-top: 1px solid var(--border);
+  max-width: 32rem;
+  font-size: 0.95rem;
+  line-height: 1.65;
+}
+.gs-status-label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 600;
+  color: var(--text);
+  margin-bottom: 0.2rem;
+}
+.gs-status-text { display: block; color: var(--text-muted); }
+
+/* System diagram: HTML boxes and CSS arrows, top to bottom. The rocket and
+   Manta span the width, the laptop and Remora share the bottom row. Every
+   arrow sits a little in from the left edge of the box above it, with its
+   label beside it, so the arrows and labels line up. */
+.gs-system { margin: 0; width: 100%; }
+.sys {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-areas:
+    "rocket rocket"
+    "l1     l1"
+    "manta  manta"
+    "l2     l3"
+    "laptop remora";
+  column-gap: 1rem;
+}
+.sys-node--rocket { grid-area: rocket; }
+.sys-node--manta  { grid-area: manta; }
+.sys-node--laptop { grid-area: laptop; }
+.sys-node--remora { grid-area: remora; }
+.sys-link--rocketManta { grid-area: l1; }
+.sys-link--mantaLaptop { grid-area: l2; }
+.sys-link--mantaRemora { grid-area: l3; }
+
+.sys-node {
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: rgba(255,255,255,0.45);
+  padding: 0.75rem 0.95rem 0.8rem;
+}
+.sys-title {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.98rem;
+  font-weight: 600;            /* Funnel Sans is loaded up to 600 */
+  line-height: 1.25;
+  color: var(--text);
+}
+/* The two parts of the ground station get the salmon dot, like the hero's
+   "In progress" and the home page card */
+.sys-node--station .sys-title::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--soon-accent);
+  flex-shrink: 0;
+}
+.sys-text {
+  margin-top: 0.2rem;
+  font-size: 0.87rem;
+  line-height: 1.45;
+  color: var(--text-muted);
+}
+.sys-text .gs-link { font-weight: 600; }
+
+.sys-link {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.45rem 0 0.45rem 1.25rem;
+}
+.sys-label {
+  font-size: 0.82rem;
+  font-weight: 500;
+  line-height: 1.3;
+  color: var(--text-dim);
+}
+.sys-arrow {
+  order: -1;                   /* the label comes first in the markup, for screen readers */
+  position: relative;
+  display: block;
+  flex: none;
+  width: 1.5px;
+  height: 1.6rem;
+  background: var(--text-dim);
+}
+.sys-arrow::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -1px;
+  transform: translateX(-50%);
+  border-left: 4.5px solid transparent;
+  border-right: 4.5px solid transparent;
+  border-top: 8px solid var(--text-dim);
+}
+
+/* ── 3 and 4. Manta and Remora ─────────────────────────────── */
 /* The drawing comes first in the markup, so on a phone it shows above the
    text for both parts. On wide screens Manta has it on the left and Remora
-   (.gs-part--flip) on the right. Manta comes straight after the hero, so it
-   gets more room on top. */
-.gs-part { padding: 2.5rem 0; }
-.gs-part-inner {
-  display: grid;
-  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
-  align-items: center;
-  gap: clamp(2rem, 5vw, 5rem);
-}
-.gs-part--flip .gs-part-inner { grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); }
+   (.gs-part--flip) on the right. */
+.gs-part { padding: clamp(2rem, 4vw, 3rem) 0; }
 .gs-part--flip .gs-fig { order: 2; }
 
 .gs-fig { margin: 0; justify-self: center; width: 100%; }
 .gs-fig img { width: 100%; height: auto; object-fit: contain; }
-.gs-fig--manta  { max-width: 680px; }
-.gs-fig--remora { max-width: 500px; }
+.gs-fig--manta  { max-width: 560px; }
+.gs-fig--remora { max-width: 400px; }
 /* Same fade as the card: the crop's right edge cuts through Manta's frame tubes */
 .gs-fig--remora img {
   -webkit-mask-image: linear-gradient(to right, #000 72%, transparent 98%);
           mask-image: linear-gradient(to right, #000 72%, transparent 98%);
 }
 
-.gs-h2 {
-  font-size: clamp(2.2rem, 4vw, 3.2rem);
-  font-weight: 700;
-  line-height: 1;
-  color: var(--text);
-  margin-bottom: 0.65rem;
+/* ── 5. The Manta board: one navy band ────────────────────────
+   The same navy as the Dogtooth panel on the home page. Board pictures sit
+   on navy and drawings on the cream page, everywhere on this page. The 3D
+   viewer is the same .card-viewer--navy box as the Dogtooth viewer in its
+   panel, so it melts into the band and only its frame and corner marks
+   show. */
+.gs-board {
+  background: var(--panel-avionics);
+  color: var(--panel-avionics-desc);
+  padding: clamp(3.5rem, 7vw, 5.5rem) 0 clamp(3.5rem, 7vw, 5rem);
+  margin-top: clamp(1.5rem, 3vw, 2.5rem);
+  scroll-margin-top: 0;
 }
-.gs-part-sub {
+.gs-board .gs-h2 { color: var(--hero-text); }
+.gs-board .gs-part-sub { color: #FFB59C; }
+.gs-board .gs-board-overview p { color: var(--panel-avionics-desc); }
+.gs-board .gs-link { color: var(--hero-text); }
+.gs-board .gs-link:hover { color: #FFB59C; }
+.gs-board :focus-visible { outline-color: #FFB59C; }
+
+/* a. The 3D board beside the intro. The box is 3:2 (the board's own shape
+   from this camera) and never taller than 70% of the window. */
+.gs-board-viewer .card-frame {
+  aspect-ratio: 3 / 2;
+  width: min(100%, calc(70svh * 1.5));
+  margin: 0 auto;
+}
+
+/* Subsections inside the band: a small heading with a hairline after it,
+   like the section labels on the toothpaste and firmware pages */
+.gs-sub { margin-top: clamp(3rem, 6vw, 4.5rem); }
+.gs-sub-title {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
   font-size: 1rem;
+  font-weight: 700;            /* Space Grotesk is loaded at 700 only */
+  line-height: 1.3;
+  color: #FFB59C;
+  margin-bottom: 0.5rem;
+}
+.gs-sub-title::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: rgba(244,242,237,0.16);
+}
+.gs-sub-intro {
+  font-size: 0.95rem;
+  line-height: 1.65;
+  color: var(--panel-avionics-desc);
+  max-width: 40rem;
+  margin-bottom: 0.75rem;
+}
+
+/* b. Board explorer: tabs across the top, then the picture (wide column)
+   with its controls beside it (narrow column): the list of views, the
+   variant switch and the caption. The picture box is 4:3 and never taller
+   than 70% of the window. */
+.ex-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.75rem;
+  border-bottom: 1px solid rgba(244,242,237,0.16);
+  margin-bottom: 1.5rem;
+}
+.ex-tab {
+  font-family: var(--font-text);
+  font-size: 0.98rem;
   font-weight: 600;
-  color: var(--soon-text);
-  margin-bottom: 1.4rem;
+  line-height: 1.2;
+  color: var(--panel-avionics-desc);
+  background: none;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  padding: 0.75rem 0.1rem 0.7rem;
+  min-height: 44px;
+  cursor: pointer;
+  transition: color 0.2s, border-color 0.2s;
 }
-.gs-part-text p:not(.gs-part-sub) {
-  font-size: 1.05rem;
-  line-height: 1.7;
-  color: var(--text-muted);
-  max-width: 33rem;
+.ex-tab[aria-selected="true"] { color: var(--hero-text); border-bottom-color: var(--soon-accent); }
+.ex-tab:focus-visible { outline: 2px solid #FFB59C; outline-offset: 2px; }
+
+.ex-panel {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  column-gap: var(--gs-gap);
+  align-items: start;
 }
-.gs-part-text p:not(.gs-part-sub) + p { margin-top: 1rem; }
+.ex-stage {
+  position: relative;
+  width: 100%;
+  max-width: calc(70svh * 4 / 3);
+  border-radius: 6px;
+  overflow: hidden;
+  border: 1px solid rgba(255,255,255,0.12);
+}
+.ex-stage .hero-corner { z-index: 3; }
+/* Two pictures stacked. The new one fades in over the old one only after it
+   has loaded, so the box never goes blank. */
+.ex-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  opacity: 0;
+  transition: opacity 0.28s ease;
+}
+.ex-img.is-on { opacity: 1; z-index: 1; }
+.ex-reduced .ex-img { transition: none; }
+@media (prefers-reduced-motion: reduce) { .ex-img { transition: none; } }
+
+.ex-controls { display: flex; flex-direction: column; gap: 1.4rem; }
+/* The views as a list, one per row with a hairline between them. The one
+   showing is light, with a salmon mark on its left (like the tab's line). */
+.ex-views { display: flex; flex-direction: column; border-top: 1px solid rgba(244,242,237,0.12); }
+.ex-views .ex-btn {
+  position: relative;
+  width: 100%;
+  text-align: left;
+  background: none;
+  border: 0;
+  border-bottom: 1px solid rgba(244,242,237,0.12);
+  border-radius: 0;
+  padding: 0.55rem 0.85rem;
+  min-height: 42px;
+  color: var(--panel-avionics-desc);
+}
+.ex-views .ex-btn[aria-pressed="true"] {
+  color: var(--hero-text);
+  background: rgba(244,242,237,0.06);
+  border-color: rgba(244,242,237,0.12);
+  font-weight: 600;
+}
+.ex-views .ex-btn[aria-pressed="true"]::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0.45rem;
+  bottom: 0.45rem;
+  width: 2px;
+  background: var(--soon-accent);
+}
+.ex-views .ex-btn:focus-visible { outline-offset: -2px; }
+.ex-btn {
+  font-family: var(--font-text);
+  font-size: 0.92rem;
+  font-weight: 500;
+  line-height: 1.2;
+  color: var(--hero-text);
+  background: transparent;
+  border: 1.5px solid rgba(244,242,237,0.3);
+  border-radius: 3px;
+  padding: 0.5rem 0.85rem;
+  min-height: 40px;
+  cursor: pointer;
+  transition: background 0.2s, border-color 0.2s, color 0.2s;
+}
+.ex-btn[aria-pressed="true"] { background: var(--hero-text); border-color: var(--hero-text); color: var(--panel-avionics); }
+/* Not available for this view: dimmed with a dashed edge, and the note under
+   the switch says why */
+.ex-btn:disabled { opacity: 0.45; border-style: dashed; cursor: not-allowed; }
+.ex-btn:focus-visible { outline: 2px solid #FFB59C; outline-offset: 2px; }
+.ex-label { font-size: 0.85rem; font-weight: 600; color: var(--panel-avionics-desc); margin-bottom: 0.45rem; }
+/* The two variant buttons sit joined, like a switch */
+.ex-seg { display: flex; flex-wrap: wrap; }
+.ex-seg .ex-btn { border-radius: 0; }
+.ex-seg .ex-btn + .ex-btn { margin-left: -1.5px; }
+.ex-seg .ex-btn:first-child { border-radius: 3px 0 0 3px; }
+.ex-seg .ex-btn:last-child { border-radius: 0 3px 3px 0; }
+.ex-seg .ex-btn:focus-visible { position: relative; z-index: 1; }
+.ex-note { font-size: 0.85rem; line-height: 1.5; color: var(--panel-avionics-desc); margin-top: 0.5rem; }
+.ex-caption {
+  font-size: 0.95rem;
+  line-height: 1.6;
+  color: var(--panel-avionics-desc);
+}
+
+/* c. Parts list: the two groups in the same two columns as the rest */
+.parts {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  gap: 1.5rem var(--gs-gap);
+  align-items: start;
+}
+.parts-group-title {
+  font-family: var(--font-text);
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--hero-text);
+  margin-bottom: 0.3rem;
+}
+.parts-table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+.parts-table th,
+.parts-table td {
+  text-align: left;
+  vertical-align: top;
+  padding: 0.6rem 1rem 0.6rem 0;
+  border-bottom: 1px solid rgba(244,242,237,0.12);
+}
+.parts-table thead th { font-size: 0.8rem; font-weight: 600; color: var(--panel-avionics-desc); padding-top: 0.2rem; }
+.parts-part { font-weight: 600; color: var(--hero-text); white-space: nowrap; }
+.parts-qty { color: var(--panel-avionics-desc); width: 2.5rem; }
+.parts-what { color: var(--panel-avionics-desc); line-height: 1.5; padding-right: 0; }
+.parts-toggle { display: none; }
 
 /* ── 6. Close ──────────────────────────────────────────────── */
 .gs-close { padding: 3.5rem 0 6rem; }
@@ -229,406 +570,31 @@
 .gs-btn--dark:hover { background: rgba(23,21,15,0.06); }
 .gs-btn:focus-visible { outline: 2px solid var(--soon-text); outline-offset: 3px; }
 
-/* ── Narrow screens ────────────────────────────────────────── */
-@media (max-width: 900px) {
-  .gs-part-inner,
-  .gs-part--flip .gs-part-inner { grid-template-columns: minmax(0, 1fr); gap: 1.75rem; }
-  .gs-part--flip .gs-fig { order: 0; }
-  .gs-part-text { justify-self: center; width: 100%; max-width: 36rem; }
-
-  .gs-close-row { flex-direction: column; align-items: flex-start; }
-}
-@media (max-width: 640px) {
-  .gs-part { padding: 2rem 0; }
-  .gs-close { padding-bottom: 4.5rem; }
-  .gs-actions { width: 100%; }
-  .gs-btn { flex: 1 1 auto; }
-}
-
-
-/* ── 2. The project ────────────────────────────────────────────
-   What the ground station is for, the system diagram and the status line.
-   Heading on the left and the short text on the right on wide screens. */
-.gs-project { padding: 5rem 0 2.5rem; }
-.gs-project-head {
-  display: grid;
-  grid-template-columns: minmax(0, 0.75fr) minmax(0, 1.25fr);
-  gap: 1rem clamp(2rem, 5vw, 5rem);
-  align-items: start;
-}
-.gs-project-head .gs-h2 { margin-bottom: 0; }
-.gs-lede p {
-  font-size: 1.1rem;
-  line-height: 1.7;
-  color: var(--text-muted);
-  max-width: 40rem;
-}
-.gs-lede p + p { margin-top: 1rem; }
-
-/* System diagram: HTML boxes and CSS arrows. Every link is its label with an
-   arrow under it (or after it, going across). Wide screens: rocket, Manta and
-   the laptop in a row, Remora under Manta. */
-.gs-system { margin: clamp(2.5rem, 5vw, 3.5rem) 0 0; }
-.sys {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(7.5rem, 0.7fr) minmax(0, 1.1fr) minmax(7.5rem, 0.7fr) minmax(0, 1fr);
-  grid-template-areas:
-    "rocket l1 manta l2 laptop"
-    ".      .  l3    .  ."
-    ".      .  remora . .";
-  align-items: center;
-  column-gap: 0.4rem;
-  max-width: 1120px;
-  margin: 0 auto;
-}
-.sys-node--rocket { grid-area: rocket; }
-.sys-node--manta  { grid-area: manta; }
-.sys-node--laptop { grid-area: laptop; }
-.sys-node--remora { grid-area: remora; }
-.sys-link--rocketManta { grid-area: l1; }
-.sys-link--mantaLaptop { grid-area: l2; }
-.sys-link--mantaRemora { grid-area: l3; }
-
-.sys-node {
-  align-self: stretch;     /* boxes in one row share a height, so their tops and bottoms line up */
-  border: 1.5px solid var(--text);
-  border-radius: 6px;
-  background: #FBFAF7;
-  padding: 0.85rem 1rem 0.95rem;
-}
-/* The two parts of the ground station, in the page's salmon */
-.sys-node--station { background: #FBE3DA; border-color: var(--soon-accent); }
-.sys-title {
-  font-size: 1.05rem;
-  font-weight: 700;
-  line-height: 1.25;
-  color: var(--text);
-}
-.sys-text {
-  margin-top: 0.3rem;
-  font-size: 0.92rem;
-  line-height: 1.45;
-  color: var(--text-muted);
-}
-.sys-text .gs-link { font-weight: 600; }
-
-.sys-link {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.45rem;
-  padding: 0 0.35rem;
-}
-.sys-label {
-  font-size: 0.86rem;
-  font-weight: 600;
-  line-height: 1.3;
-  text-align: center;
-  color: var(--soon-text);
-}
-.sys-arrow {
-  position: relative;
-  display: block;
-  width: 100%;
-  height: 1.5px;
-  background: var(--text-muted);
-}
-.sys-arrow::after {
-  content: '';
-  position: absolute;
-  right: -1px;
-  top: 50%;
-  transform: translateY(-50%);
-  border-left: 9px solid var(--text-muted);
-  border-top: 5px solid transparent;
-  border-bottom: 5px solid transparent;
-}
-/* Going down: Manta to Remora on wide screens, every link on narrow ones */
-.sys-link--mantaRemora { padding: 0.5rem 0; }
-.sys-link--mantaRemora .sys-arrow,
-.sys-down .sys-arrow {
-  width: 1.5px;
-  height: 1.75rem;
-}
-.sys-link--mantaRemora .sys-arrow::after {
-  right: auto;
-  top: auto;
-  left: 50%;
-  bottom: -1px;
-  transform: translateX(-50%);
-  border-left: 5px solid transparent;
-  border-right: 5px solid transparent;
-  border-top: 9px solid var(--text-muted);
-  border-bottom: 0;
-}
-
-/* One status line for the whole project */
-.gs-status-line {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0.35rem 1.1rem;
-  margin-top: clamp(2.25rem, 4vw, 3rem);
-  padding-top: 1.25rem;
-  border-top: 1px solid var(--border);
-  font-size: 1rem;
-  line-height: 1.6;
-}
-.gs-status-label {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  font-weight: 600;
-  color: var(--text);
-  white-space: nowrap;
-}
-.gs-status-label .soon-dot { align-self: center; }
-.gs-status-text { color: var(--text-muted); }
-
-/* Narrow: heading over the text, and the diagram as a column. Rocket, then
-   Manta, then the laptop and Remora side by side. Every link goes down. */
-@media (max-width: 900px) {
-  .gs-project-head { grid-template-columns: minmax(0, 1fr); }
-  .gs-project-head .gs-h2 { margin-bottom: 0.4rem; }
-  .sys {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    grid-template-areas:
-      "rocket rocket"
-      "l1     l1"
-      "manta  manta"
-      "l2     l3"
-      "laptop remora";
-    align-items: stretch;
-    column-gap: 0.75rem;
-    max-width: 34rem;
-  }
-  .sys-link { padding: 0.55rem 0; }
-  .sys-link .sys-arrow {
-    width: 1.5px;
-    height: 1.6rem;
-  }
-  .sys-link .sys-arrow::after {
-    right: auto;
-    top: auto;
-    left: 50%;
-    bottom: -1px;
-    transform: translateX(-50%);
-    border-left: 5px solid transparent;
-    border-right: 5px solid transparent;
-    border-top: 9px solid var(--text-muted);
-    border-bottom: 0;
-  }
-  .sys-text { font-size: 0.9rem; }
-}
-@media (max-width: 640px) {
-  .gs-project { padding-top: 3rem; }
-  .gs-lede p { font-size: 1.04rem; }
-  .sys-node { padding: 0.75rem 0.8rem 0.85rem; }
-}
-
-/* ── 5. The Manta board: one navy band ────────────────────────
-   The same navy as the Dogtooth panel on the home page. Board pictures sit
-   on navy and drawings on the cream page, everywhere on this page. The 3D
-   viewer is the same .card-viewer--navy box as the home page card, so it
-   melts into the band and only its frame and corner marks show, like the
-   Dogtooth viewer in its panel. */
-.gs-board {
-  background: var(--panel-avionics);
-  color: var(--panel-avionics-desc);
-  padding: clamp(4rem, 8vw, 6.5rem) 0 clamp(4rem, 8vw, 6rem);
-  margin-top: 2.5rem;
-  scroll-margin-top: 0;
-}
-.gs-board .gs-h2 { color: var(--hero-text); }
-.gs-board .gs-part-sub { color: #FFB59C; }
-.gs-board .gs-link { color: var(--hero-text); }
-.gs-board .gs-link:hover { color: #FFB59C; }
-.gs-board :focus-visible { outline-color: #FFB59C; }
-
-/* a. Intro beside the 3D board. The box is 3:2 (the board's own shape from
-   this camera) and never taller than 70% of the window. */
-.gs-board-top {
-  display: grid;
-  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
-  gap: 2rem clamp(2rem, 5vw, 4.5rem);
-  align-items: center;
-}
-.gs-board-viewer .card-frame {
-  aspect-ratio: 3 / 2;
-  width: min(100%, 680px, calc(70svh * 1.5));
-  margin: 0 auto;
-}
-.gs-board-overview p {
-  font-size: 1.05rem;
-  line-height: 1.7;
-  color: var(--panel-avionics-desc);
-  max-width: 33rem;
-}
-.gs-board-overview p + p { margin-top: 1rem; }
-
-/* Subsections inside the band: a smaller heading with a hairline after it,
-   like the small ruled headings on the toothpaste page */
-.gs-sub { margin-top: clamp(3.5rem, 7vw, 5.5rem); }
-.gs-sub-title {
-  display: flex;
-  align-items: center;
-  gap: 1.1rem;
-  font-size: clamp(1.3rem, 2vw, 1.55rem);
-  font-weight: 700;
-  line-height: 1.2;
-  color: var(--hero-text);
-  margin-bottom: 0.6rem;
-}
-.gs-sub-title::after {
-  content: '';
-  flex: 1;
-  height: 1px;
-  background: rgba(244,242,237,0.16);
-}
-.gs-sub-intro {
-  font-size: 1rem;
-  line-height: 1.65;
-  color: var(--panel-avionics-desc);
-  max-width: 46rem;
-  margin-bottom: 1.4rem;
-}
-
-/* b. Board explorer: tabs, then the picture with the controls beside it.
-   The picture box is 4:3 and never taller than 70% of the window. */
-.ex-tabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 1.75rem;
-  border-bottom: 1px solid rgba(244,242,237,0.16);
-  margin-bottom: 1.5rem;
-}
-.ex-tab {
-  font-family: var(--font-text);
-  font-size: 1rem;
-  font-weight: 600;
-  line-height: 1.2;
-  color: var(--panel-avionics-desc);
-  background: none;
-  border: 0;
-  border-bottom: 2px solid transparent;
-  margin-bottom: -1px;
-  padding: 0.75rem 0.1rem 0.7rem;
-  min-height: 44px;
-  cursor: pointer;
-  transition: color 0.2s, border-color 0.2s;
-}
-.ex-tab[aria-selected="true"] { color: var(--hero-text); border-bottom-color: var(--soon-accent); }
-.ex-tab:focus-visible { outline: 2px solid #FFB59C; outline-offset: 2px; }
-
-.ex-panel {
-  display: grid;
-  grid-template-columns: minmax(0, calc(70svh * 4 / 3)) minmax(16rem, 1fr);
-  gap: 1.5rem clamp(1.5rem, 3vw, 2.5rem);
-  align-items: start;
-}
-.ex-stage {
-  position: relative;
-  width: 100%;
-  border-radius: 6px;
-  overflow: hidden;
-  border: 1px solid rgba(255,255,255,0.12);
-}
-.ex-stage .hero-corner { z-index: 3; }
-/* Two pictures stacked. The new one fades in over the old one only after it
-   has loaded, so the box never goes blank. */
-.ex-img {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  opacity: 0;
-  transition: opacity 0.28s ease;
-}
-.ex-img.is-on { opacity: 1; z-index: 1; }
-.ex-reduced .ex-img { transition: none; }
-@media (prefers-reduced-motion: reduce) { .ex-img { transition: none; } }
-
-.ex-controls { display: flex; flex-direction: column; gap: 1.35rem; }
-.ex-views { display: flex; flex-wrap: wrap; gap: 0.5rem; }
-.ex-btn {
-  font-family: var(--font-text);
-  font-size: 0.92rem;
-  font-weight: 500;
-  line-height: 1.2;
-  color: var(--hero-text);
-  background: transparent;
-  border: 1.5px solid rgba(244,242,237,0.3);
-  border-radius: 3px;
-  padding: 0.55rem 0.85rem;
-  min-height: 40px;
-  cursor: pointer;
-  transition: background 0.2s, border-color 0.2s, color 0.2s;
-}
-.ex-btn[aria-pressed="true"] { background: var(--hero-text); border-color: var(--hero-text); color: var(--panel-avionics); }
-/* Not available for this view: dimmed with a dashed edge, and the note under
-   the switch says why */
-.ex-btn:disabled { opacity: 0.45; border-style: dashed; cursor: not-allowed; }
-.ex-btn:focus-visible { outline: 2px solid #FFB59C; outline-offset: 2px; }
-.ex-label { font-size: 0.85rem; font-weight: 600; color: var(--panel-avionics-desc); margin-bottom: 0.45rem; }
-/* The two variant buttons sit joined, like a switch */
-.ex-seg { display: flex; flex-wrap: wrap; }
-.ex-seg .ex-btn { border-radius: 0; }
-.ex-seg .ex-btn + .ex-btn { margin-left: -1.5px; }
-.ex-seg .ex-btn:first-child { border-radius: 3px 0 0 3px; }
-.ex-seg .ex-btn:last-child { border-radius: 0 3px 3px 0; }
-.ex-seg .ex-btn:focus-visible { position: relative; z-index: 1; }
-.ex-note { font-size: 0.85rem; line-height: 1.5; color: var(--panel-avionics-desc); margin-top: 0.5rem; }
-.ex-caption {
-  font-size: 0.98rem;
-  line-height: 1.6;
-  color: var(--panel-avionics-desc);
-  padding-top: 1.1rem;
-  border-top: 1px solid rgba(244,242,237,0.12);
-}
-
-/* c. Parts list: two groups side by side on wide screens */
-.parts {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 1.5rem clamp(2rem, 4vw, 3.5rem);
-  align-items: start;
-}
-.parts-group-title {
-  font-family: var(--font-text);
-  font-size: 0.95rem;
-  font-weight: 600;
-  color: #FFB59C;
-  margin-bottom: 0.4rem;
-}
-.parts-table { width: 100%; border-collapse: collapse; font-size: 0.96rem; }
-.parts-table th,
-.parts-table td {
-  text-align: left;
-  vertical-align: top;
-  padding: 0.7rem 1rem 0.7rem 0;
-  border-bottom: 1px solid rgba(244,242,237,0.12);
-}
-.parts-table thead th { font-size: 0.82rem; font-weight: 600; color: var(--panel-avionics-desc); padding-top: 0.2rem; }
-.parts-part { font-weight: 600; color: var(--hero-text); white-space: nowrap; }
-.parts-qty { color: var(--panel-avionics-desc); width: 2.5rem; }
-.parts-what { color: var(--panel-avionics-desc); line-height: 1.55; padding-right: 0; }
-.parts-toggle { display: none; }
-
+/* ── Narrower screens ──────────────────────────────────────── */
 @media (max-width: 1100px) {
   .parts { grid-template-columns: minmax(0, 1fr); }
 }
-/* Narrow: everything stacks. The caption goes right under the picture, like
-   a figure caption, then the buttons. */
+/* Everything stacks: picture, then text (the overview keeps its text first).
+   Text columns stay a comfortable width, centered. The explorer's caption
+   goes right under the picture, like a figure caption, then the views in
+   two columns, then the switch. */
 @media (max-width: 900px) {
-  .gs-board-top { grid-template-columns: minmax(0, 1fr); }
-  .gs-board-text { max-width: 36rem; }
-  .ex-controls { display: contents; }
+  .gs-row,
+  .gs-row--flip { grid-template-columns: minmax(0, 1fr); row-gap: 1.75rem; }
+  .gs-part--flip .gs-fig { order: 0; }
+  .gs-part-text,
+  .gs-project-text,
+  .gs-board-text { justify-self: center; width: 100%; max-width: 36rem; }
+  .gs-system { max-width: 36rem; }
+
   .ex-panel { display: flex; flex-direction: column; gap: 1.1rem; }
+  .ex-controls { display: contents; }
   .ex-stage { width: min(100%, calc(70svh * 4 / 3)); margin: 0 auto; }
-  .ex-caption { order: 1; padding-top: 0; border-top: 0; }
-  .ex-views { order: 2; }
+  .ex-caption { order: 1; }
+  .ex-views { order: 2; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 1rem; }
   .ex-variant { order: 3; }
+
+  .gs-close-row { flex-direction: column; align-items: flex-start; }
 }
 /* Phones: the four tabs spread across one row (they still wrap on a very
    narrow screen instead of scrolling sideways), parts as stacked rows with
@@ -636,14 +602,14 @@
 @media (max-width: 700px) {
   .ex-tabs { justify-content: space-between; gap: 0 0.75rem; }
   .ex-tab { white-space: nowrap; }
-  .ex-btn { min-height: 44px; }
+  .ex-btn, .ex-views .ex-btn { min-height: 44px; }
 
   .parts-table thead { display: none; }
   .parts-table tr {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     column-gap: 1rem;
-    padding: 0.75rem 0;
+    padding: 0.7rem 0;
     border-bottom: 1px solid rgba(244,242,237,0.12);
   }
   .parts-table th, .parts-table td { display: block; padding: 0; border: 0; }
@@ -667,8 +633,16 @@
   }
   .parts-toggle:focus-visible { outline: 2px solid #FFB59C; outline-offset: 2px; }
 }
+@media (max-width: 640px) {
+  .gs-part { padding: 1.75rem 0; }
+  .gs-lede p { font-size: 1.05rem; }
+  .gs-close { padding-bottom: 4.5rem; }
+  .gs-actions { width: 100%; }
+  .gs-btn { flex: 1 1 auto; }
+  .sys-node { padding: 0.7rem 0.8rem 0.75rem; }
+}
 @media (pointer: coarse) {
-  .ex-btn { min-height: 44px; }
+  .ex-btn, .ex-views .ex-btn { min-height: 44px; }
 }
 
 /* Hover only where there is a real pointer, so a tapped button on a phone
@@ -676,5 +650,6 @@
 @media (hover: hover) {
   .ex-tab:hover { color: var(--hero-text); }
   .ex-btn:hover:not(:disabled) { border-color: var(--soon-accent); }
+  .ex-views .ex-btn:hover:not(:disabled) { color: var(--hero-text); border-color: rgba(244,242,237,0.12); }
   .parts-toggle:hover { border-color: var(--soon-accent); }
 }

@@ -18,7 +18,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Funnel+Sans:wght@400;500;600&family=Space+Grotesk:wght@700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../css/style.css?v=39">
-  <link rel="stylesheet" href="../css/ground-station.css?v=9">
+  <link rel="stylesheet" href="../css/ground-station.css?v=10">
 </head>
 <body class="gs-page gs-nav-hero">
   <!-- A short concept page for the ground station (Manta and Remora). The home
@@ -101,27 +101,32 @@
       </div>
     </section>
 
-    <!-- 2. The project: what the whole ground station is for, how the pieces
-         connect (the system diagram) and where it stands. The text, the
-         diagram and the status line come from js/manta-data.js (project) and
-         are filled in by js/manta.js. The heading here is only a fallback. -->
+    <!-- 2. The project: what the whole ground station is for and where it
+         stands on the left, and how the pieces connect (the system diagram)
+         on the right. Like the lead paragraph under a project page's title, it
+         has no visible heading (the hero's title is the heading). The text,
+         the diagram and the status line come from js/manta-data.js (project)
+         and are filled in by js/manta.js.
+         Every two-column row on this page shares one grid (.gs-row): a wide
+         column for the picture and a narrow one for the text, so the text
+         columns line up all the way down. -->
     <section class="gs-project reveal" aria-labelledby="gs-project-title">
-      <div class="container">
-        <div class="gs-project-head">
-          <h2 class="gs-h2" id="gs-project-title" data-manta="project-heading">What it does</h2>
+      <div class="container gs-row gs-row--flip">
+        <div class="gs-project-text">
+          <h2 class="sr-only" id="gs-project-title" data-manta="project-heading">What it does</h2>
           <div class="gs-lede" data-manta="project-text"></div>
+          <p class="gs-status-line" data-manta="status"></p>
         </div>
         <figure class="gs-system" data-manta="system"></figure>
-        <p class="gs-status-line" data-manta="status"></p>
       </div>
     </section>
 
     <!-- 3. Manta: drawing left, text right. The drawing is the same cropped file
          as the home page card (assets/manta/manta-three-yagi.webp), shown larger.
-         The project section above already says what Manta does for the whole
-         system, so this is only about the box and its arms. -->
+         The project section above already says how Manta fits in, so this is
+         only about the box, its radios and its arms. -->
     <section class="gs-part reveal" aria-labelledby="gs-manta">
-      <div class="container gs-part-inner">
+      <div class="container gs-row">
         <figure class="gs-fig gs-fig--manta">
           <img src="../assets/manta/manta-three-yagi.webp" width="1000" height="718" loading="lazy" decoding="async"
                alt="Drawing of Manta, a box in the middle of three arms, with a Yagi antenna on a Remora at the end of each arm">
@@ -129,8 +134,8 @@
         <div class="gs-part-text">
           <h2 class="gs-h2" id="gs-manta">Manta</h2>
           <p class="gs-part-sub">Three-channel LoRa telemetry receiver</p>
-          <p>Manta is the receiver. It gives each rocket its own radio and sends all their data on to the laptop or phone. Its box sits on top of the tripod, and inside is <a class="gs-link" href="#manta-board">my custom circuit board</a>, which has its own section at the end of this page.</p>
-          <p>Three arms reach out from the box, and each one holds an antenna. A simple omni antenna hears in every direction, and a Yagi on a Remora hears much farther. So a station can start with three omni antennas and add Remoras one at a time. The drawing shows the full setup, with a Remora on every arm.</p>
+          <p>Manta is the receiver. It has three LoRa radios on <a class="gs-link" href="#manta-board">my custom circuit board</a>, one for each rocket, and logs every flight to a microSD card.</p>
+          <p>Each of its three arms holds a simple antenna, or a Remora with a Yagi antenna that hears much farther.</p>
         </div>
       </div>
     </section>
@@ -138,7 +143,7 @@
     <!-- 4. Remora: text left, drawing right (drawing on top on a phone, like Manta).
          Same cropped file and right-edge fade as the home page card. -->
     <section class="gs-part gs-part--flip reveal" aria-labelledby="gs-remora">
-      <div class="container gs-part-inner">
+      <div class="container gs-row gs-row--flip">
         <figure class="gs-fig gs-fig--remora">
           <img src="../assets/manta/remora-pan-tilt.webp" width="1000" height="1045" loading="lazy" decoding="async"
                alt="Drawing of Remora holding a Yagi antenna, with arrows showing it turns left and right and tilts up and down">
@@ -161,7 +166,7 @@
            c. the parts list, with the board-level wiring in its intro -->
     <section class="gs-board" id="manta-board" aria-labelledby="gs-board-title">
       <div class="container">
-        <div class="gs-board-top reveal">
+        <div class="gs-board-top gs-row reveal">
           <div class="gs-board-viewer">
             <div class="card-frame card-viewer card-viewer--navy">
               <span class="hero-corner tl" aria-hidden="true"></span>
@@ -245,8 +250,8 @@
   </footer>
 
   <!-- The 3D board, and everything Manta that comes from js/manta-data.js -->
-  <script type="module" src="../js/board-viewers.js?v=4"></script>
-  <script type="module" src="../js/manta.js?v=4"></script>
+  <script type="module" src="../js/board-viewers.js?v=5"></script>
+  <script type="module" src="../js/manta.js?v=5"></script>
   <script src="../js/main.js?v=22"></script>
   <script src="../js/fish-logo.js?v=2"></script>
   <script src="../js/ground-station.js?v=2"></script>
