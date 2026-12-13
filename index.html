@@ -35,7 +35,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Funnel+Sans:wght@400;500;600&family=Space+Grotesk:wght@700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=36">
+  <link rel="stylesheet" href="css/style.css?v=37">
 </head>
 <body>
   <script>if ('scrollRestoration' in history) history.scrollRestoration = 'manual'; window.scrollTo(0, 0);</script>
@@ -162,45 +162,44 @@
             <p class="soon-link-row"><a class="soon-link" href="ground-station/">See the design</a></p>
           </div>
 
-          <!-- The 3D Manta board. Same viewer as the Dogtooth board further down
-               (frame, corner marks, drag hint, RESET, progress bar, camera and
-               zoom limits), with the navy box. The model, poster and lighting are
-               set in js/board-viewers.js. It only loads when it gets near the
-               screen (loading="lazy"). -->
-          <div class="soon-board">
-            <div class="card-frame card-viewer card-viewer--navy">
-              <span class="hero-corner tl" aria-hidden="true"></span>
-              <span class="hero-corner tr" aria-hidden="true"></span>
-              <span class="hero-corner bl" aria-hidden="true"></span>
-              <span class="hero-corner br" aria-hidden="true"></span>
-              <model-viewer
-                class="board-viewer"
-                data-board="manta"
-                alt="3D model of the Manta ground station board. Drag to spin it around."
-                camera-controls
-                touch-action="pan-y"
-                auto-rotate
-                auto-rotate-delay="3000"
-                rotation-per-second="16deg"
-                interaction-prompt="none"
-                min-field-of-view="20deg"
-                max-field-of-view="45deg"
-                shadow-intensity="1.1"
-                shadow-softness="0.9"
-                loading="lazy"
-                reveal="auto"
-                tabindex="0">
-                <div class="av-progress" slot="progress-bar" aria-hidden="true">
-                  <div class="av-progress-fill"></div>
-                </div>
-                <span class="av-hint mono" aria-hidden="true">DRAG TO ROTATE</span>
-                <button class="av-reset mono" type="button" aria-label="Reset the 3D view">RESET</button>
-              </model-viewer>
-            </div>
-            <p class="soon-fig-cap"><span class="soon-dot" aria-hidden="true"></span>MANTA BOARD</p>
-          </div>
-
           <div class="soon-figs">
+            <!-- The 3D Manta board, first of the three pictures. Same viewer as the
+                 Dogtooth board further down (frame, corner marks, drag hint, RESET,
+                 progress bar, lighting), with the navy box. The model, poster and
+                 camera come from js/manta-data.js through js/board-viewers.js. It
+                 only loads when it gets near the screen (loading="lazy"). -->
+            <figure class="soon-fig soon-fig--board">
+              <div class="card-frame card-viewer card-viewer--navy">
+                <span class="hero-corner tl" aria-hidden="true"></span>
+                <span class="hero-corner tr" aria-hidden="true"></span>
+                <span class="hero-corner bl" aria-hidden="true"></span>
+                <span class="hero-corner br" aria-hidden="true"></span>
+                <model-viewer
+                  class="board-viewer"
+                  data-board="manta"
+                  alt="3D model of the Manta ground station board. Drag to spin it around."
+                  camera-controls
+                  touch-action="pan-y"
+                  auto-rotate
+                  auto-rotate-delay="3000"
+                  rotation-per-second="16deg"
+                  interaction-prompt="none"
+                  min-field-of-view="20deg"
+                  max-field-of-view="45deg"
+                  shadow-intensity="1.1"
+                  shadow-softness="0.9"
+                  loading="lazy"
+                  reveal="auto"
+                  tabindex="0">
+                  <div class="av-progress" slot="progress-bar" aria-hidden="true">
+                    <div class="av-progress-fill"></div>
+                  </div>
+                  <span class="av-hint mono" aria-hidden="true">DRAG TO ROTATE</span>
+                  <button class="av-reset mono" type="button" aria-label="Reset the 3D view">RESET</button>
+                </model-viewer>
+              </div>
+              <figcaption class="soon-fig-cap"><span class="soon-dot" aria-hidden="true"></span>MANTA BOARD</figcaption>
+            </figure>
             <figure class="soon-fig soon-fig--manta">
               <img src="assets/manta/manta-three-yagi.webp" width="1000" height="718" loading="lazy" decoding="async"
                    alt="Drawing of Manta, a box in the middle of three arms, with a Yagi antenna on a Remora at the end of each arm">

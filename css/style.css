@@ -1332,34 +1332,43 @@ body.intro-active { overflow: hidden; background: var(--hero-bg); }
 }
 
 /* The ground station card with the spinning 3D Manta board (.soon-card--board).
-   Wide screens: the text sits over the two drawings on the left, and the board
-   fills the right, about as tall as the left column. Below 900px they stack:
-   text, board, drawings. The board's viewer is the same .card-viewer as the
-   Dogtooth one, with the navy box (.card-viewer--navy). */
+   The text runs across the top and the three pictures sit under it in one row
+   at the same height, so their captions line up: the board, then the Manta and
+   Remora drawings. Each picture's share of the row matches its width-to-height
+   ratio (board viewer 3:2 = 1.5, Manta 1.3928, Remora 0.9569, 3.8497 in all),
+   and the row is never wider than the three at --soon-fig-h. From 1000px up
+   the text splits in two (title, meta and link on the left, list on the right)
+   to keep the card short. On phones three across would be about 70px tall, so
+   the board gets its own row above the two drawings. The board's viewer is the
+   same .card-viewer as the Dogtooth one, with the navy box (.card-viewer--navy). */
 .soon-card--board {
-  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
-  grid-template-areas: "text board" "figs board";
-  align-items: center;
+  grid-template-columns: minmax(0, 1fr);
   row-gap: 1.75rem;
-  --soon-fig-h: 230px;
+  --soon-fig-h: 215px;
+  --soon-fig-gap: 2rem;
 }
-.soon-card--board .soon-text { grid-area: text; align-self: end; }
-.soon-card--board .soon-figs { grid-area: figs; align-self: start; margin-inline: 0; }
-.soon-board { grid-area: board; min-width: 0; }
-.soon-board .card-frame { max-width: 460px; margin: 0 auto; aspect-ratio: 3 / 2; }
-@media (max-width: 900px) {
-  .soon-card--board {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: "text" "board" "figs";
-    row-gap: 1.6rem;
-    --soon-fig-h: 220px;
+.soon-card--board .soon-figs {
+  max-width: calc(var(--soon-fig-h) * 3.8497 + 2 * var(--soon-fig-gap));
+  align-items: flex-start;
+}
+.soon-fig--board { flex: 1.5 1 0px; }
+.soon-fig--board .card-frame { aspect-ratio: 3 / 2; }
+@media (min-width: 1000px) {
+  .soon-card--board .soon-text {
+    display: grid;
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+    grid-template-rows: auto auto auto 1fr;
+    column-gap: clamp(1.5rem, 3vw, 2.5rem);
   }
-  .soon-card--board .soon-text { align-self: auto; }
-  .soon-card--board .soon-figs { margin-inline: auto; }
-  .soon-board .card-frame { max-width: 440px; }
+  .soon-card--board .soon-text > * { grid-column: 1; }
+  .soon-card--board .soon-list { grid-column: 2; grid-row: 1 / span 4; }
+}
+@media (max-width: 900px) {
+  .soon-card--board { row-gap: 1.5rem; --soon-fig-gap: 1.25rem; }
 }
 @media (max-width: 640px) {
-  .soon-card--board { --soon-fig-h: 150px; }
+  .soon-card--board .soon-figs { flex-wrap: wrap; max-width: none; row-gap: 1.25rem; --soon-fig-gap: 0.75rem; }
+  .soon-fig--board { flex: 1 1 100%; }
 }
 
 /* Card: full flex column, no background */
