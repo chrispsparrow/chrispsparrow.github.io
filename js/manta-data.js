@@ -131,9 +131,11 @@ export const MANTA = {
      variants it comes in (net or classic colors, with or without parts). A
      variant it doesn't come in shows as a disabled button with the tab's
      note. If no view in a tab comes in more than one variant (Nets today),
-     the tab shows no switch at all. hidden: true keeps a view in the file without showing it (its
-     pictures are still on the site, so it can come back by deleting that
-     line). */
+     the tab shows no switch at all. hidden: true keeps a view in the file
+     without showing it (its pictures are still on the site, so it can come
+     back by deleting that line). versions gives a picture's files a ?v=
+     number: bump it when you replace that picture, so browsers fetch the
+     new one. */
   explorer: {
     heading: 'Layout and renders',
     intro: 'Every picture here comes straight from KiCad.',
@@ -146,11 +148,14 @@ export const MANTA = {
         variantLabel: 'Colors',
         variants: [{ id: 'net', label: 'Net colors' }, { id: 'classic', label: 'Classic colors' }],
         oneVariantNote: 'This view only comes in classic colors.',
+        /* The Everything pictures draw every trace over the pours, so the
+           back and inner traces show (build_web_images.py, COMPOSITES). */
+        versions: { 'everything-net': 2, 'everything-classic': 2 },
         defaultView: 'everything', defaultVariant: 'net',
         views: [
           { id: 'everything', label: 'Everything', images: { net: 'everything-net', classic: 'everything-classic' },
-            caption: 'The whole board from the top, with all four copper layers and both silkscreens.',
-            alt: 'The whole Manta board layout seen from the top in KiCad, with every copper layer, the copper pours and both silkscreens showing.' },
+            caption: 'All four copper layers and both silkscreens, with every trace drawn over the pours.',
+            alt: 'The whole Manta board layout seen from the top in KiCad, with every trace on all four copper layers drawn over the copper pours and both silkscreens.' },
           { id: 'traces', label: 'Traces only', images: { net: 'traces-net', classic: 'traces-classic' },
             caption: 'All four copper layers with the pours hidden, so every trace shows.',
             alt: 'The Manta board layout with the copper pours hidden, showing every trace on all four layers.' },

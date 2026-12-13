@@ -11,7 +11,7 @@
      explorer           the tabbed board explorer (layers, nets, close-ups, assembly)
      parts              the grouped parts list
    ============================================================ */
-import { MANTA, siteUrl } from './manta-data.js?v=6';
+import { MANTA, siteUrl } from './manta-data.js?v=7';
 
 const REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -113,7 +113,12 @@ function buildExplorer(root, cfg) {
   let tabId = tabs[0].id;
   let seq = 0;
 
-  const files = (t, key) => t.widths.map((w) => [siteUrl(`${t.folder}${key}-${w}.webp`), w]);
+  /* A key listed in the tab's versions gets ?v=N, so browsers fetch a picture
+     again after its files change. */
+  const files = (t, key) => {
+    const v = t.versions?.[key] ? `?v=${t.versions[key]}` : '';
+    return t.widths.map((w) => [siteUrl(`${t.folder}${key}-${w}.webp${v}`), w]);
+  };
   const srcset = (t, key) => files(t, key).map(([u, w]) => `${u} ${w}w`).join(', ');
   const largest = (t, key) => files(t, key).at(-1)[0];
   const SIZES = '(max-width: 900px) calc(100vw - 2.5rem), (max-width: 1240px) 62vw, 840px';
