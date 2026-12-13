@@ -89,8 +89,9 @@
        the layout explorer
      - #electronics or #manta-board in the address opens the page on
        Electronics without the slide
-   After a switch, if the tabs are off screen, the page scrolls back up to
-   them, so the new view starts at its top. The address keeps #electronics
+   After a switch, if the tabs are off screen or in the lower part of it
+   (where they sit on the first screen), the page scrolls so they're right
+   under the nav, and the new view starts at its top. The address keeps #electronics
    while that view is open (replaced, not added to the history). */
 (function () {
   const bar   = document.querySelector('.gs-switch');
@@ -118,11 +119,20 @@
     const navH = nav ? nav.offsetHeight : 64;
     return top >= navH - 2 && top < window.innerHeight - bar.offsetHeight;
   };
+  const gap = () => bar.getBoundingClientRect().top - (nav ? nav.offsetHeight : 64) - 8;
+  let realign = 0;
   const scrollToBar = (smooth) => {
-    const navH = nav ? nav.offsetHeight : 64;
-    const y = bar.getBoundingClientRect().top + window.scrollY - navH - 8;
     // 'instant', not 'auto': the site's CSS makes 'auto' scroll smoothly
-    window.scrollTo({ top: Math.max(0, y), behavior: smooth && !still.matches ? 'smooth' : 'instant' });
+    const go = (sm) => window.scrollTo({ top: Math.max(0, window.scrollY + gap()), behavior: sm && !still.matches ? 'smooth' : 'instant' });
+    go(smooth);
+    // The nav gets shorter (0.3s) once the page is past the hero, which leaves
+    // the tabs a little low. Line them up again when the scroll is done, unless
+    // the reader has scrolled somewhere else by then.
+    clearTimeout(realign);
+    realign = setTimeout(() => {
+      const g = gap();
+      if (Math.abs(g) > 2 && Math.abs(g) < 48) go(true);
+    }, smooth ? 950 : 400);
   };
 
   const show = (i, opts = {}) => {
@@ -144,7 +154,10 @@
       history.replaceState(history.state, '', url);
     }
     if (focusTab) tabs[i].focus({ preventScroll: true });
-    if (changed && !barInView()) scrollToBar(!instant);
+    // The tabs sit at the bottom of the first screen, so a switch from there
+    // would change almost nothing in sight: bring them up under the nav when
+    // they're off screen or low on it, so the new view shows
+    if (changed && (!barInView() || bar.getBoundingClientRect().top > window.innerHeight * 0.35)) scrollToBar(!instant);
     // Let anything that waits for scrolling (the reveal fade-ins, the nav)
     // look again now that different content is on screen
     requestAnimationFrame(() => window.dispatchEvent(new Event('scroll')));
@@ -184,7 +197,10 @@
     show(next, { focusTab: true });
   });
 
-  /* The buttons at the end of each view, and in-page links */
+  /* The buttons at the end of each view, and in-page links. This listens in
+     the capture phase, before main.js's own handler on each #link (a smooth
+     scroll and a new history entry), and stops it for links that switch views,
+     so only show() moves the page. */
   document.addEventListener('click', (e) => {
     const btn = e.target.closest('[data-gs-view]');
     if (btn) { show(ids.indexOf(btn.dataset.gsView), { focusTab: true }); return; }
@@ -193,8 +209,9 @@
     const k = indexFor(a.getAttribute('href'));
     if (k < 0 || k === at) return;        // a link inside the open view jumps as usual
     e.preventDefault();
+    e.stopPropagation();
     show(k, { focusTab: true });
-  });
+  }, true);
   // A new #anchor typed into the address: the browser has already jumped to
   // it, so open its view and line the tabs up instead
   window.addEventListener('hashchange', () => {

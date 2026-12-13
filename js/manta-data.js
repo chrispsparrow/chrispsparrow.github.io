@@ -77,7 +77,7 @@ export const MANTA = {
   project: {
     heading: 'What it does',
     text: [
-      'The ground station receives telemetry from up to 3 rockets at once over 900 MHz LoRa. It logs every flight and streams it live to a laptop or phone, so we can follow each rocket and find it after it lands.',
+      'The ground station receives telemetry from up to 3 rockets at once over 900 MHz LoRa. It streams each flight live to a laptop or phone, so we can follow every rocket and find it after it lands.',
     ],
     /* The system diagram, beside the text on wide screens and under it on
        narrow ones. Plain HTML boxes and arrows, so the text stays readable at
@@ -115,7 +115,7 @@ export const MANTA = {
     /* Two short paragraphs: what the board does, then its shape and power.
        The bus-level wiring shows in the explorer's Nets tab. */
     overview: [
-      'This board sits inside Manta\'s box. A 120 MHz SAMD51 runs the three LoRa radios on one shared SPI bus, the GPS and Bluetooth modules and a microSD card, and talks to the Remoras over RS-485.',
+      'This board sits inside Manta\'s box. Its 120 MHz SAMD51 runs the three LoRa radios on one shared SPI bus. It also drives the GPS and Bluetooth modules and a microSD card, and talks to the Remoras over RS-485.',
       'The outline is a truncated triangle, a hexagon with three long edges and three short ones. Each radio sits on a short edge, right next to its antenna connector. The board runs on a 2S lithium-ion battery that charges from USB-C Power Delivery at up to 15 V.',
     ],
   },
@@ -149,9 +149,17 @@ export const MANTA = {
         variantLabel: 'Colors',
         variants: [{ id: 'net', label: 'Net colors' }, { id: 'classic', label: 'Classic colors' }],
         oneVariantNote: 'This view only comes in classic colors.',
-        /* The Everything pictures draw every trace over the pours, so the
-           back and inner traces show (build_web_images.py, COMPOSITES). */
-        versions: { 'everything-net': 2, 'everything-classic': 2 },
+        /* The Everything pictures draw every trace over the pours, with a
+           thin dark edge around the copper, so the back and inner traces
+           show (build_web_images.py, COMPOSITES). Version 2 of every other
+           picture here has the zone outlines KiCad draws past the board edge
+           cleared away. */
+        versions: {
+          'everything-net': 3, 'everything-classic': 3,
+          'front-net': 2, 'front-classic': 2, 'back-net': 2, 'back-classic': 2,
+          'ground-classic': 2, 'power-classic': 2,
+          'copper-net': 2, 'copper-classic': 2, 'silk-classic': 2,
+        },
         defaultView: 'everything', defaultVariant: 'net',
         views: [
           { id: 'everything', label: 'Everything', images: { net: 'everything-net', classic: 'everything-classic' },
@@ -186,6 +194,10 @@ export const MANTA = {
         variantLabel: 'Colors',
         variants: [{ id: 'net', label: 'Net colors' }, { id: 'classic', label: 'Classic colors' }],
         oneVariantNote: 'KiCad\'s highlight mode only comes in classic colors.',
+        versions: {
+          'hl-radio-classic': 2, 'hl-gpsbt-classic': 2, 'hl-sd-classic': 2,
+          'hl-rs485-classic': 2, 'hl-usb-classic': 2, 'hl-power-classic': 2,
+        },
         defaultView: 'hl-radio', defaultVariant: 'classic',
         views: [
           { id: 'hl-radio', label: 'Radio SPI bus', images: { classic: 'hl-radio-classic' },
@@ -267,7 +279,7 @@ export const MANTA = {
         rows: [
           { part: 'ATSAMD51N20A', qty: 1, what: '100-pin Arm Cortex-M4F MCU at 120 MHz, with 1 MB of flash.' },
           { part: 'E22-900M30S', qty: 3, what: '1 W LoRa modules built on the SX1262, one per rocket.' },
-          { part: 'SAM-M10Q', qty: 1, what: 'GNSS module with a patch antenna, for Manta\'s own position.' },
+          { part: 'SAM-M10Q', qty: 1, what: 'GPS module with a patch antenna, for Manta\'s own position.' },
           { part: 'E104-BT5005A', qty: 1, what: 'Bluetooth Low Energy module.' },
           { part: 'THVD1450', qty: 1, what: 'Half-duplex RS-485 transceiver for the Remora bus.' },
           { part: 'Hirose DM3AT', qty: 1, what: 'Push-push microSD socket on its own SPI bus.' },

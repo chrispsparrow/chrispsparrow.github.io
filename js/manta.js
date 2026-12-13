@@ -11,7 +11,7 @@
      explorer           the tabbed board explorer (layers, nets, close-ups, assembly)
      parts              the grouped parts list
    ============================================================ */
-import { MANTA, siteUrl } from './manta-data.js?v=10';
+import { MANTA, siteUrl } from './manta-data.js?v=11';
 
 const REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -346,9 +346,14 @@ spots('parts').forEach((n) => {
   if (moreIds.length) {
     const btn = el('button', { type: 'button', class: 'parts-toggle', 'aria-expanded': 'false', 'aria-controls': moreIds.join(' '), text: p.showAll });
     btn.addEventListener('click', () => {
+      const before = btn.getBoundingClientRect().top;
       const open = wrap.classList.toggle('is-collapsed') === false;
       btn.setAttribute('aria-expanded', String(open));
       btn.textContent = open ? p.showFewer : p.showAll;
+      // Folding the list away pulls the button up past the top of the window,
+      // so keep it where it was on screen instead of leaving the reader in the
+      // footer. ('instant': the site's CSS makes other scrolls smooth.)
+      if (!open) window.scrollBy({ top: btn.getBoundingClientRect().top - before, behavior: 'instant' });
     });
     kids.push(btn);
   }

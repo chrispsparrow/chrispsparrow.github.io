@@ -12,7 +12,7 @@
    CDN at runtime. */
 import './vendor/model-viewer-4.3.1.min.js';
 import { applyLookToModelViewer, MANTA_LOOK } from './board-look.js?v=2';
-import { MANTA, siteUrl } from './manta-data.js?v=10';
+import { MANTA, siteUrl } from './manta-data.js?v=11';
 
 await customElements.whenDefined('model-viewer');
 const MV = customElements.get('model-viewer');
@@ -28,6 +28,17 @@ for (const mv of document.querySelectorAll('model-viewer[data-board]')) {
     mv.setAttribute('max-camera-orbit', cam.maxOrbit);
     mv.setAttribute('poster', siteUrl(MANTA.model.poster));
     mv.setAttribute('alt', MANTA.model.alt);
+    // model-viewer's own pan target is a hidden 8px dot in the middle of the
+    // viewer that still catches the pointer, so a drag that starts dead center
+    // does nothing. This stand-in looks the same and lets the pointer through.
+    if (!mv.querySelector('[slot="pan-target"]')) {
+      const dot = document.createElement('div');
+      dot.slot = 'pan-target';
+      dot.setAttribute('aria-hidden', 'true');
+      dot.style.cssText = 'width:6px;height:6px;border-radius:6px;border:1px solid #fff;'
+        + 'box-shadow:0 0 2px 1px rgba(0,0,0,0.8);pointer-events:none';
+      mv.append(dot);
+    }
     applyLookToModelViewer(mv, MANTA_LOOK, siteUrl(MANTA.model.src));
   } else {
     applyLookToModelViewer(mv);

@@ -7,9 +7,14 @@
    ============================================================ */
 
 /* ── 1. Hero: the renders fill the window, title bottom-left ── */
+/* The hero stops short of the window's bottom by the height of the tabs under
+   it (their top margin, two lines of text, padding, and a little room), so
+   System and Electronics both show on the first screen. The renders are cut
+   to fit (object-fit: cover), so this only changes the crop. */
 .gs-hero {
+  --gs-peek: calc(clamp(1.25rem, 3vw, 2rem) + 4.6rem);
   position: relative;
-  height: 100svh;
+  height: calc(100svh - var(--gs-peek));
   min-height: 26rem;           /* phones turned sideways: keep room for the title */
   overflow: hidden;
   background: #517BA1;         /* the sky's blue, only seen before the background loads */
@@ -79,7 +84,9 @@
 .gs-hero-text {
   position: absolute;
   z-index: 2;
-  left: clamp(2rem, 6.5vw, 7rem);
+  /* the same left edge as .container (1300px wide, 2rem padding), so the
+     title lines up with the tabs and the text under it */
+  left: calc(max(0px, (100% - 1300px) / 2) + 2rem);
   bottom: clamp(2.25rem, 10svh, 6.5rem);
   width: min(520px, calc(100% - 4rem));
   text-shadow: 0 1px 18px rgba(10,13,18,0.45);
@@ -240,7 +247,9 @@
 }
 .gs-tab:focus-visible { outline: 2px solid var(--soon-accent); outline-offset: 4px; }
 /* The arrow shows on the tab you'd switch to, pointing the way its view
-   slides in from. It keeps its room on the chosen tab, so nothing shifts. */
+   slides in from. It keeps its room on the chosen tab, so nothing shifts.
+   System's arrow points left and hangs in the gutter before the word, so
+   "System" and the line under it both start at the content's left edge. */
 .gs-arrow {
   width: 1em;
   height: 1em;
@@ -251,7 +260,12 @@
   stroke-linejoin: round;
   transition: transform 0.2s ease;
 }
-.gs-tab .gs-arrow { color: var(--soon-text); }
+.gs-tab .gs-arrow { width: 0.9rem; height: 0.9rem; color: var(--soon-text); }
+#gs-tab-system .gs-arrow {
+  position: absolute;
+  left: -1.35rem;
+  top: 0.7825rem;              /* centered on the 1.05rem name's line */
+}
 .gs-tab[aria-selected="true"] .gs-arrow { visibility: hidden; }
 
 /* Hyphenated names from js/manta.js (RS-485, USB-C) never break at the hyphen */
@@ -310,6 +324,10 @@
 .gs-next:focus-visible { outline: 2px solid var(--soon-accent); outline-offset: 3px; }
 .gs-board .gs-next { color: var(--hero-text); }
 .gs-board .gs-next .gs-arrow { color: #FFB59C; }
+/* The 3D board's keyboard focus ring in light salmon, since the usual dark
+   gold doesn't show on the navy band */
+.gs-board .board-viewer:focus-visible,
+.gs-board .board-viewer.kb-focus { outline-color: #FFB59C; }
 /* In the Electronics view the navy band starts right under the tabs */
 .gs-views.is-ready .gs-panel--electronics .gs-board { margin-top: 0; }
 
@@ -639,9 +657,9 @@
   align-items: start;
 }
 .parts-group-title {
-  font-family: var(--font-text);
+  font-family: var(--font-display);
   font-size: 0.92rem;
-  font-weight: 600;
+  font-weight: 700;
   color: var(--hero-text);
   margin-bottom: 0.3rem;
 }
@@ -715,7 +733,7 @@
   .gs-fig { justify-self: start; }
   .gs-system { justify-self: start; max-width: 36rem; }
 
-  .ex-panel { display: flex; flex-direction: column; gap: 1.1rem; }
+  .ex-panel { display: flex; flex-direction: column; align-items: stretch; gap: 1.1rem; }
   .ex-controls { display: contents; }
   .ex-stage { width: min(100%, calc(70svh * 4 / 3)); margin: 0 auto; }
   .ex-caption { order: 1; }
@@ -723,6 +741,8 @@
   .ex-variant { order: 3; }
 
   .gs-close-row { flex-direction: column; align-items: flex-start; }
+  /* Everything is on the left by now, so "See the electronics" is too */
+  .gs-next-row { justify-content: flex-start; }
 }
 /* Phones: the four tabs spread across one row (they still wrap on a very
    narrow screen instead of scrolling sideways), parts as stacked rows with
