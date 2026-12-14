@@ -14,7 +14,7 @@
                         each stepping through its views, and their zoom
      parts              the grouped parts list, with a note on each part
    ============================================================ */
-import { MANTA, siteUrl } from './manta-data.js?v=26';
+import { MANTA, siteUrl } from './manta-data.js?v=27';
 
 const REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 /* A phone: touch first, with no hover. The page is simpler there, for
@@ -180,10 +180,19 @@ function build3d(fig, cfg) {
   let mode = REDUCED ? 'free' : 'orbit';
   let t = 0, theta = o.theta, raf = 0, last = 0;
   let loaded = false, onScreen = false, held = false;
-  const running = () => mode === 'orbit' && loaded && onScreen && !held && !document.hidden;
+  /* The tuna walk (see Full screen below): while it runs the viewer waits,
+     and only Top and Back (the two sides) and the parts switch change it */
+  let walkOn = false;
+  let walkWith = () => {}, walkParts = () => {}, walkZoom = () => {};
+  const SIDES = new Set(['top', 'back']);
+  const running = () => mode === 'orbit' && loaded && onScreen && !held && !walkOn && !document.hidden;
 
   function refresh() {
-    viewBtns.forEach((b, id) => b.setAttribute('aria-pressed', String(id === mode)));
+    viewBtns.forEach((b, id) => {
+      b.setAttribute('aria-pressed', String(id === mode));
+      if (walkOn && !SIDES.has(id)) b.setAttribute('aria-disabled', 'true');
+      else b.removeAttribute('aria-disabled');
+    });
     partBtns.on.setAttribute('aria-pressed', String(partsOn));
     partBtns.off.setAttribute('aria-pressed', String(!partsOn));
   }
@@ -212,6 +221,7 @@ function build3d(fig, cfg) {
      the swing at the same height, on its way down. The distance and the
      look-at point glide back to the orbit's own. */
   function resume() {
+    if (walkOn) return;
     if (loaded) {
       const c = mv.getCameraOrbit();
       const phi = Math.min(o.phiBottom, Math.max(o.phiTop, c.phi / DEG));
@@ -229,6 +239,15 @@ function build3d(fig, cfg) {
 
   function pick(id) {
     const v = cfg.views.find((x) => x.id === id);
+    if (walkOn) {
+      // the walk changes sides, and the board waits on that view for after it
+      if (!SIDES.has(id)) return;
+      mode = id;
+      aim(v.camera.theta, v.camera.phi, v.camera.radius);
+      walkWith(id);
+      refresh();
+      return;
+    }
     if (!v.camera && mode !== 'orbit') { resume(); return; }
     mv.setAttribute('field-of-view', cfg.fieldOfView);
     if (!v.camera) {
@@ -259,7 +278,7 @@ function build3d(fig, cfg) {
   function wake() {
     clearTimeout(idleTimer);
     idleTimer = 0;
-    if (REDUCED || !fixedView()) return;
+    if (REDUCED || !fixedView() || walkOn) return;
     idleTimer = setTimeout(() => {
       idleTimer = 0;
       if (busy()) wake();
@@ -348,6 +367,7 @@ function build3d(fig, cfg) {
     partsOn = on;
     wake();
     refresh();
+    if (walkOn) walkParts(on);
     if (!loaded) return;                     // applied when the model loads
     cancelAnimationFrame(fadeRaf);
     const to = on ? 1 : 0;
@@ -434,8 +454,9 @@ function build3d(fig, cfg) {
     }
     zoomButtons(zr);
   }
-  zoomIn.addEventListener('click', () => { if (zoomIn.getAttribute('aria-disabled') !== 'true') zoomBy(1 / z.button); });
-  zoomOut.addEventListener('click', () => { if (zoomOut.getAttribute('aria-disabled') !== 'true') zoomBy(z.button); });
+  // in the tuna walk they bring the camera nearer to the tuna or take it farther
+  zoomIn.addEventListener('click', () => { if (walkOn) walkZoom(1 / z.button); else if (zoomIn.getAttribute('aria-disabled') !== 'true') zoomBy(1 / z.button); });
+  zoomOut.addEventListener('click', () => { if (walkOn) walkZoom(z.button); else if (zoomOut.getAttribute('aria-disabled') !== 'true') zoomBy(z.button); });
   /* A sideways two-finger swipe on a trackpad turns the board, the same
      way round as a drag (fingers to the left turn it like a drag to the
      left). It doesn't switch views here, the same as a swipe on a touch
@@ -462,6 +483,7 @@ function build3d(fig, cfg) {
   let gAt = -1e9, gKind = '';
   let hintAt = -1e9, hintTimer = 0;
   frame.addEventListener('wheel', (e) => {
+    if (walkOn) return;
     const now = e.timeStamp || performance.now();
     if (now - gAt > 250) gKind = '';
     gAt = now;
@@ -522,6 +544,150 @@ function build3d(fig, cfg) {
     onScreen = true;
   }
   document.addEventListener('visibilitychange', update);
+
+  /* Full screen, and the tuna walk. A button over + and - opens the board
+     (the box and its buttons) full screen, and in full screen the same
+     button minimizes it. In full screen a Walk button shows over it, which
+     puts a small tuna on the board (js/manta-walk.js, loaded with three.js
+     only when Walk is first clicked). Walking, the mouse is locked to the
+     board and a hint says Escape gives the buttons back. Escape once pauses:
+     the tuna stops, the pointer comes back and an Exit button shows, and a
+     click on the board walks on. Escape again, Exit, Walk again or leaving
+     full screen ends the walk. In Chrome the walk holds on to Escape
+     (keyboard lock) so the first press only pauses, and holding it leaves
+     full screen. Browsers without that also leave full screen on Escape,
+     which ends the walk, so Exit is the sure way out. During the walk With
+     parts and Bare board, Top and Back still work (Back puts the tuna on the
+     underside), + and - move the camera nearer or farther, and Orbit and
+     Angled wait until the walk is over. Phones get none of this. */
+  let walker = null, walkMod = null, walkState = '', pausedAt = 0;
+  if (!PHONE && (fig.requestFullscreen || fig.webkitRequestFullscreen)) {
+    const W = cfg.walk;
+    const ICON_FULL = '<svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M3 7.5V3h4.5M12.5 3H17v4.5M17 12.5V17h-4.5M7.5 17H3v-4.5"/></svg>';
+    const ICON_MIN = '<svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M7.5 3v4.5H3M12.5 3v4.5H17M17 12.5h-4.5V17M3 12.5h4.5V17"/></svg>';
+    const fsBtn = el('button', { type: 'button', class: 'm3d-tool m3d-fs' });
+    const walkBtn = el('button', { type: 'button', class: 'm3d-tool m3d-walk', 'aria-pressed': 'false', 'aria-label': W.walk, title: W.walk, hidden: true });
+    const zoomGroup = frame.querySelector(':scope > .m3d-zoom');
+    const tools = el('div', { class: 'm3d-tools' }, walkBtn, fsBtn);
+    frame.insertBefore(tools, zoomGroup);
+    if (zoomGroup) tools.append(zoomGroup);
+    const exitBtn = el('button', { type: 'button', class: 'walk-exit', text: W.exit });
+    const bar = el('div', { class: 'walk-bar', hidden: true },
+      el('p', { class: 'walk-hint', text: W.hint }),
+      el('div', { class: 'walk-paused' }, exitBtn, el('span', { class: 'walk-or', text: W.paused })));
+    frame.append(bar);
+
+    const fullNow = () => (document.fullscreenElement || document.webkitFullscreenElement) === fig;
+    const label = () => {
+      const on = fullNow();
+      fsBtn.innerHTML = on ? ICON_MIN : ICON_FULL;
+      fsBtn.setAttribute('aria-label', on ? W.minimize : W.full);
+      fsBtn.title = on ? W.minimize : W.full;
+    };
+    label();
+    fsBtn.addEventListener('click', () => {
+      if (fullNow()) {
+        (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+      } else {
+        const p = (fig.requestFullscreen || fig.webkitRequestFullscreen).call(fig);
+        if (p && p.catch) p.catch(() => {});
+      }
+    });
+    const onFull = () => {
+      const on = fullNow();
+      fig.classList.toggle('is-full', on);
+      walkBtn.hidden = !on;
+      label();
+      if (!on) endWalk();
+    };
+    document.addEventListener('fullscreenchange', onFull);
+    document.addEventListener('webkitfullscreenchange', onFull);
+
+    const showBar = () => {
+      bar.hidden = !walkOn || walkState === 'starting';
+      bar.classList.toggle('is-paused', walkState === 'paused');
+    };
+    const onState = (s) => {
+      walkState = s;
+      if (s === 'paused') pausedAt = performance.now();
+      fig.classList.toggle('walk-locked', s === 'walking');
+      showBar();
+    };
+    const keyLock = (on) => {
+      try {
+        const k = navigator.keyboard;
+        if (on && k && k.lock) k.lock(['Escape']).catch(() => {});
+        if (!on && k && k.unlock) k.unlock();
+      } catch (_) { /* no keyboard lock here */ }
+    };
+    async function startWalk() {
+      if (walkOn) return;
+      walkOn = true;
+      walkState = 'starting';
+      if (!SIDES.has(mode)) mode = 'top';
+      clearTimeout(idleTimer);
+      idleTimer = 0;
+      walkBtn.setAttribute('aria-pressed', 'true');
+      walkBtn.classList.add('is-loading');
+      fig.classList.add('is-walking');
+      zoomIn.setAttribute('aria-disabled', 'false');
+      zoomOut.setAttribute('aria-disabled', 'false');
+      update();
+      refresh();
+      keyLock(true);
+      try {
+        // model-viewer has its own copy of three.js, which marks the page
+        // (__THREE__) so a second copy warns. The walk's copy is meant to be
+        // separate, so the mark goes first.
+        if (!walkMod) { try { delete window.__THREE__; } catch (_) { /* not ours to clear */ } }
+        walkMod = walkMod || import('./manta-walk.js?v=1');
+        const { createWalk } = await walkMod;
+        walker = walker || createWalk({
+          host: frame, src: siteUrl(MANTA.model.src), boardMaterials: cfg.boardMaterials,
+          background: getComputedStyle(fig.closest('.gs-board') || document.body).backgroundColor,
+          side: mode, partsOn, onState,
+        });
+        await walker.ready;
+      } catch (err) {
+        walkMod = null;
+        walker = null;
+        walkBtn.classList.remove('is-loading');
+        endWalk();
+        return;
+      }
+      walkBtn.classList.remove('is-loading');
+      if (!walkOn) return;                   // over before it had loaded
+      walker.start({ side: mode, partsOn });
+      showBar();
+    }
+    function endWalk() {
+      if (!walkOn) return;
+      walkOn = false;
+      walkState = '';
+      if (walker) walker.stop();
+      keyLock(false);
+      walkBtn.setAttribute('aria-pressed', 'false');
+      walkBtn.classList.remove('is-loading');
+      fig.classList.remove('is-walking', 'walk-locked');
+      showBar();
+      if (mPerPct) zoomButtons(null);
+      refresh();
+      wake();
+      update();
+    }
+    walkWith = (id) => { if (walker) walker.setSide(id); };
+    walkParts = (on) => { if (walker) walker.setParts(on); };
+    walkZoom = (f) => { if (walker) walker.zoom(f); };
+    walkBtn.addEventListener('click', () => { if (walkOn) endWalk(); else startWalk(); });
+    exitBtn.addEventListener('click', endWalk);
+    document.addEventListener('keydown', (e) => {
+      if (!walkOn || e.key !== 'Escape') return;
+      if (walker && document.pointerLockElement === walker.canvas) { e.preventDefault(); walker.pause(); }
+      else if (walkState === 'paused' && performance.now() - pausedAt > 250) { e.preventDefault(); endWalk(); }
+    }, true);
+    // for the checks
+    fig.__walk = () => walker;
+  }
 
   /* Back to Electronics from System: the orbit starts again at once */
   const panel = fig.closest('.gs-panel');

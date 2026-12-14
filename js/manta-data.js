@@ -73,6 +73,16 @@ export const MANTA = {
     page: {
       /* The alt text on a phone, where this board only turns by itself */
       altPhone: '3D model of the Manta ground station board, a white six-sided board with three radio modules, slowly turning.',
+      /* Full screen and the tuna walk (js/manta.js, js/manta-walk.js).
+         hint and paused are the exact words asked for. */
+      walk: {
+        full: 'Full screen',
+        minimize: 'Minimize',
+        walk: 'Walk',
+        exit: 'Exit',
+        hint: 'Press Escape to use the buttons',
+        paused: 'or press Escape',
+      },
       /* Shown until the model loads: the first frame of the orbit, 4:3.
          Made with render_poster.mjs in page mode (see poster above). */
       poster: 'assets/manta/manta-board-page-poster.webp?v=2',

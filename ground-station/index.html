@@ -17,8 +17,19 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Funnel+Sans:wght@400;500;600&family=Space+Grotesk:wght@700&display=swap" rel="stylesheet">
+  <!-- three.js for the 3D board's tuna walk (js/manta-walk.js), the same
+       version as projects/avionics-pcb.html. Nothing loads from here until
+       Walk is first clicked. -->
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.183.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.183.0/examples/jsm/"
+    }
+  }
+  </script>
   <link rel="stylesheet" href="../css/style.css?v=46">
-  <link rel="stylesheet" href="../css/ground-station.css?v=24">
+  <link rel="stylesheet" href="../css/ground-station.css?v=25">
 </head>
 <body class="gs-page">
   <!-- A short concept page for the ground station (Manta and Remora). The home
@@ -293,8 +304,8 @@
   </footer>
 
   <!-- The 3D board, and everything Manta that comes from js/manta-data.js -->
-  <script type="module" src="../js/board-viewers.js?v=26"></script>
-  <script type="module" src="../js/manta.js?v=26"></script>
+  <script type="module" src="../js/board-viewers.js?v=27"></script>
+  <script type="module" src="../js/manta.js?v=27"></script>
   <script src="../js/main.js?v=27"></script>
   <script src="../js/fish-logo.js?v=5"></script>
   <script src="../js/ground-station.js?v=14"></script>

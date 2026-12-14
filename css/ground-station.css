@@ -556,7 +556,8 @@ html.gs-swipe-left { overscroll-behavior-x: none; }
   flex-direction: column;
   gap: 0.35rem;
 }
-.m3d-zoom-btn {
+.m3d-zoom-btn,
+.m3d-tool {
   position: relative;
   width: 36px;
   height: 36px;
@@ -581,7 +582,107 @@ html.gs-swipe-left { overscroll-behavior-x: none; }
 }
 .m3d-zoom-in::after { width: 2px; height: 12px; }
 .m3d-zoom-btn[aria-disabled="true"] { opacity: 0.4; cursor: default; }
-.m3d-zoom-btn:focus-visible { outline: 2px solid var(--gs-accent-text); outline-offset: 2px; }
+.m3d-zoom-btn:focus-visible,
+.m3d-tool:focus-visible { outline: 2px solid var(--gs-accent-text); outline-offset: 2px; }
+
+/* Full screen and the tuna walk (js/manta.js, js/manta-walk.js). The full
+   screen button, and in full screen the Walk button, stack over + and - in
+   the same corner. Walk shows the tuna from the logo (made by
+   docs\website-mock\tools\make_walk_icon.py), dark on the light square,
+   and light on dark while the walk runs. */
+.m3d-tools {
+  position: absolute;
+  bottom: 0.5rem;
+  right: 0.5rem;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.35rem;
+}
+.m3d-tools .m3d-zoom { position: static; }
+.m3d-tool { display: grid; place-items: center; }
+.m3d-tool[hidden] { display: none; }
+.m3d-tool svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; }
+.m3d-walk::before {
+  content: '';
+  width: 27px;
+  height: 12px;
+  background: currentColor;
+  -webkit-mask: url('../assets/dogtooth_kicad_silkscreen_files/03_walk_tuna_white.svg') center / contain no-repeat;
+          mask: url('../assets/dogtooth_kicad_silkscreen_files/03_walk_tuna_white.svg') center / contain no-repeat;
+}
+.m3d-walk[aria-pressed="true"] { background: var(--text); border-color: var(--text); color: #F4F2ED; }
+.m3d-walk.is-loading::before { animation: walk-wait 0.8s ease-in-out infinite alternate; }
+@keyframes walk-wait { to { opacity: 0.3; } }
+@media (prefers-reduced-motion: reduce) { .m3d-walk.is-loading::before { animation: none; opacity: 0.5; } }
+
+/* Full screen: the box and its buttons fill the screen, on the band's cream */
+.gs-board-viewer.is-full {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  padding: 1rem;
+  background: var(--surface);
+}
+.gs-board-viewer.is-full .card-frame { flex: 1 1 auto; width: 100%; aspect-ratio: auto; min-height: 0; }
+.gs-board-viewer.is-full .m3d-controls { width: min(100%, 60rem); margin: 0 auto; }
+.m3d-controls .gs-seg-btn[aria-disabled="true"] { opacity: 0.4; cursor: default; }
+
+/* The walk draws its own board over the viewer, which waits under it */
+.gs-board-viewer.is-walking model-viewer { visibility: hidden; }
+.walk-canvas {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+}
+.walk-canvas[hidden] { display: none; }
+/* While the mouse is locked the keys move the tuna, so the button that had
+   focus doesn't show a focus ring for them */
+.gs-board-viewer.walk-locked :focus-visible { outline: none; }
+/* The hint while walking, and Exit while paused, at the top of the box */
+.walk-bar {
+  position: absolute;
+  top: 0.75rem;
+  left: 50%;
+  z-index: 3;
+  transform: translateX(-50%);
+  max-width: calc(100% - 1.5rem);
+}
+.walk-bar[hidden] { display: none; }
+.walk-hint,
+.walk-or {
+  margin: 0;
+  padding: 0.45rem 0.8rem;
+  border-radius: 3px;
+  background: rgba(23,21,15,0.8);
+  color: #F4F2ED;
+  font-family: var(--font-text);
+  font-size: 0.9rem;
+  font-weight: 500;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+.walk-paused { display: none; align-items: center; gap: 0.5rem; }
+.walk-bar.is-paused .walk-hint { display: none; }
+.walk-bar.is-paused .walk-paused { display: flex; }
+.walk-exit {
+  min-height: 36px;
+  padding: 0 1.1rem;
+  border: 1.5px solid var(--text);
+  border-radius: 3px;
+  background: var(--text);
+  color: #F4F2ED;
+  font-family: var(--font-text);
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.walk-exit:focus-visible { outline: 2px solid var(--gs-accent-text); outline-offset: 2px; }
 /* How to zoom, shown for a moment when the wheel alone scrolls over the board */
 .m3d-hint {
   position: absolute;
@@ -948,6 +1049,16 @@ html.gs-swipe-left { overscroll-behavior-x: none; }
   .lay-colors .gs-seg-btn[aria-disabled="true"]:hover { border-color: #CAC8C2; }
   /* The hovered button's salmon edge shows on all four sides */
   .gs-seg-btn:not([aria-disabled="true"]):hover { position: relative; z-index: 1; }
-  .m3d-zoom-btn:not([aria-disabled="true"]):hover { border-color: var(--soon-accent); }
+  .m3d-zoom-btn:not([aria-disabled="true"]):hover,
+  .m3d-tool:hover { border-color: var(--soon-accent); }
+  .m3d-walk[aria-pressed="true"]:hover { border-color: var(--soon-accent); }
+  /* While the mouse is locked the browser keeps the hover where the pointer
+     was when it locked (on Walk, usually), so it doesn't show */
+  .gs-board-viewer.walk-locked .m3d-tool:hover,
+  .gs-board-viewer.walk-locked .m3d-zoom-btn:hover { border-color: rgba(23,21,15,0.28); }
+  .gs-board-viewer.walk-locked .gs-seg-btn:hover { border-color: #B0AEA8; }
+  .gs-board-viewer.walk-locked .m3d-walk[aria-pressed="true"]:hover,
+  .gs-board-viewer.walk-locked .gs-seg-btn[aria-pressed="true"]:hover { border-color: var(--text); }
+  .walk-exit:hover { background: #33302A; }
   .parts-row:hover .parts-num { color: var(--gs-accent-text); }
 }
