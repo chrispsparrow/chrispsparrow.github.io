@@ -9,12 +9,12 @@
      project-heading, project-text, system, status   the project overview
      board-title, board-subtitle, board-overview      the board section intro
      board-3d           the ground station page's 3D board: its orbit, view
-                        buttons, parts switch and caption
+                        buttons and parts switch
      layout             the layout pictures: Layers and Nets side by side,
                         each stepping through its views, and their zoom
      parts              the grouped parts list, with a note on each part
    ============================================================ */
-import { MANTA, siteUrl } from './manta-data.js?v=24';
+import { MANTA, siteUrl } from './manta-data.js?v=25';
 
 const REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -82,7 +82,13 @@ spots('status').forEach((n) => {
 });
 spots('board-title').forEach((n) => { n.textContent = MANTA.board.title; });
 spots('board-subtitle').forEach((n) => { n.textContent = MANTA.board.subtitle; });
-spots('board-overview').forEach((n) => { n.replaceChildren(...paras(MANTA.board.overview)); });
+/* The board's overview: a string is a paragraph, a list of strings a
+   bulleted list */
+spots('board-overview').forEach((n) => {
+  n.replaceChildren(...MANTA.board.overview.map((item) => (Array.isArray(item)
+    ? el('ul', { class: 'gs-board-list' }, ...item.map((t) => el('li', {}, ...rich(t))))
+    : el('p', {}, ...rich(item)))));
+});
 spots('parts-heading').forEach((n) => { n.textContent = MANTA.parts.heading; });
 
 /* ── System diagram ───────────────────────────────────────────
@@ -122,8 +128,9 @@ spots('system').forEach((fig) => {
    (resumeAfter), then the orbit starts again by itself, and it also starts
    at once when the visitor comes back to Electronics from System. The orbit only runs
    while the board is on screen and the tab is showing, and never starts by
-   itself when the visitor asks for reduced motion. The orbit, views, captions and the
-   board's own materials all come from MANTA.model.page. The model, its
+   itself when the visitor asks for reduced motion. Nothing shows under the
+   buttons. The orbit, views and the board's own materials all come from
+   MANTA.model.page. The model, its
    lighting and the zoom limits are set in js/board-viewers.js. */
 function build3d(fig, cfg) {
   const mv = fig.querySelector('model-viewer');
@@ -142,7 +149,7 @@ function build3d(fig, cfg) {
   mv.setAttribute('field-of-view', cfg.fieldOfView);
   aim(o.theta, o.phiTop, o.radius);          // the poster shows this same first frame
 
-  /* Buttons and caption, under the box */
+  /* Buttons, under the box */
   const viewBtns = new Map();
   const viewRow = el('div', { class: 'gs-seg', role: 'group', 'aria-label': cfg.viewsLabel });
   cfg.views.forEach((v) => {
@@ -159,8 +166,7 @@ function build3d(fig, cfg) {
     partBtns[k] = b;
     partRow.append(b);
   });
-  const caption = el('figcaption', { class: 'm3d-caption', 'aria-live': 'polite' });
-  fig.append(el('div', { class: 'm3d-controls' }, viewRow, partRow), caption);
+  fig.append(el('div', { class: 'm3d-controls' }, viewRow, partRow));
 
   /* mode: 'orbit', a fixed view's id, or 'free' (dragged, nothing picked) */
   let mode = REDUCED ? 'free' : 'orbit';
@@ -172,10 +178,6 @@ function build3d(fig, cfg) {
     viewBtns.forEach((b, id) => b.setAttribute('aria-pressed', String(id === mode)));
     partBtns.on.setAttribute('aria-pressed', String(partsOn));
     partBtns.off.setAttribute('aria-pressed', String(!partsOn));
-    const v = cfg.views.find((x) => x.id === mode);
-    // The view's own caption only. (Until 2026-12-14 a fixed view added a
-    // line saying the orbit comes back, so a click added text under the board.)
-    caption.textContent = v ? v.caption : cfg.freeCaption;
   }
 
   function tick(now) {
@@ -200,9 +202,8 @@ function build3d(fig, cfg) {
 
   /* The orbit picks up where the board is: the same turn, and the moment of
      the swing at the same height, on its way down. The distance and the
-     look-at point glide back to the orbit's own. quiet: it starts by itself,
-     so the caption changes without a screen reader reading it out. */
-  function resume(quiet) {
+     look-at point glide back to the orbit's own. */
+  function resume() {
     if (loaded) {
       const c = mv.getCameraOrbit();
       const phi = Math.min(o.phiBottom, Math.max(o.phiTop, c.phi / DEG));
@@ -215,9 +216,7 @@ function build3d(fig, cfg) {
     if (mPerPct) zoomButtons(null);
     wake();
     update();
-    if (quiet) caption.setAttribute('aria-live', 'off');
     refresh();
-    if (quiet) setTimeout(() => caption.setAttribute('aria-live', 'polite'), 200);
   }
 
   function pick(id) {
@@ -256,7 +255,7 @@ function build3d(fig, cfg) {
     idleTimer = setTimeout(() => {
       idleTimer = 0;
       if (busy()) wake();
-      else if (fixedView()) resume(true);
+      else if (fixedView()) resume();
     }, cfg.resumeAfter * 1000);
   }
 
@@ -522,7 +521,7 @@ function build3d(fig, cfg) {
     let active = panel.classList.contains('is-active');
     new MutationObserver(() => {
       const now = panel.classList.contains('is-active');
-      if (now && !active && !REDUCED && mode !== 'orbit') resume(true);
+      if (now && !active && !REDUCED && mode !== 'orbit') resume();
       active = now;
     }).observe(panel, { attributes: true, attributeFilter: ['class'] });
   }

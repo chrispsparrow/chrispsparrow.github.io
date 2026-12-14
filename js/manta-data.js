@@ -133,23 +133,15 @@ export const MANTA = {
          it again while it runs stops it where it is. Each fixed view is a
          camera position (theta and phi in degrees, radius in %). Top looks
          straight down like KiCad's top render, so the radio shields show
-         as flat white there, the same as in that render. Its caption shows
-         under the buttons. */
+         as flat white there, the same as in that render. Nothing shows under
+         the buttons (until 2026-12-14 each view had a sentence there). */
       viewsLabel: 'View',
       views: [
-        { id: 'orbit', label: 'Orbit',
-          caption: 'The camera circles the board and swings under it to show the back. Drag the board or pick Orbit again to stop it.' },
-        { id: 'top', label: 'Top', camera: { theta: 0, phi: 0, radius: 100 },
-          caption: 'Straight down on the front of the board.' },
-        { id: 'angled', label: 'Angled', camera: { theta: -30, phi: 58, radius: 92 },
-          caption: 'An angle that shows how tall the radios and connectors stand.' },
-        { id: 'back', label: 'Back', camera: { theta: 180, phi: 180, radius: 100 },
-          caption: 'The back, with the Manta art. Every part sits on the front.' },
+        { id: 'orbit', label: 'Orbit' },
+        { id: 'top', label: 'Top', camera: { theta: 0, phi: 0, radius: 100 } },
+        { id: 'angled', label: 'Angled', camera: { theta: -30, phi: 58, radius: 92 } },
+        { id: 'back', label: 'Back', camera: { theta: 180, phi: 180, radius: 100 } },
       ],
-      /* Shows instead once the board has been dragged, when no view is
-         picked, and at the start when the visitor asks for reduced motion
-         (the orbit never starts by itself then) */
-      freeCaption: 'Drag to turn the board, or pick a view.',
       partsLabel: 'Parts',
       parts: { on: 'With parts', off: 'Bare board' },
       /* The bare board's own materials (KiCad's _pad, _silkscreen,
@@ -218,12 +210,23 @@ export const MANTA = {
   board: {
     title: 'Custom Manta Printed Circuit Board',
     subtitle: 'Four layers, 154 by 130 mm',
-    /* Three short paragraphs: what the board does, why it has its shape,
-       then its power. The bus-level wiring shows in the Nets pictures. */
+    /* What the board does, as a lead line and a bulleted list, then why it
+       has its shape and its power. A string is a paragraph and a list of
+       strings is a bulleted list. This is the user's own wording, word for
+       word (2026-12-14), colon after the lead line included. The bus-level
+       wiring shows in the Nets pictures. */
     overview: [
-      'This board sits inside Manta\'s box. Its 120 MHz SAMD51 runs the three LoRa radios on one shared SPI bus. It also drives the GPS and Bluetooth modules and a microSD card, and talks to the Remoras over RS-485.',
-      'The outline is a truncated triangle, about the size of your favorite grilled cheese sandwich. I designed it so each radio module sits on its own edge, right next to its antenna connector. That keeps the three radios far apart and each antenna trace short, so they interfere less with each other.',
-      'The board runs on a rechargeable 2S lithium-ion battery, or straight from USB-C.',
+      'The brains of the operation:',
+      [
+        'Run by a SAMD51',
+        'Tracks three rockets live over LoRa',
+        'Communicates with each custom Remora PCB across each arm',
+        'Records its own position over GPS',
+        'Streams its data locally over Bluetooth',
+        'Logs to microSD',
+      ],
+      'The board has a hexagonal shape, so each radio sits in its own section to limit noise while sending and receiving.',
+      'It runs on a rechargeable battery and USB-C.',
     ],
   },
 

@@ -165,7 +165,21 @@
   max-width: 32rem;
 }
 .gs-part-text p:not(.gs-part-sub) + p,
-.gs-board-overview p + p { margin-top: 0.9rem; }
+.gs-board-overview p + p,
+.gs-board-overview ul + p { margin-top: 0.9rem; }
+/* The bulleted list after the overview's lead line */
+.gs-board-list {
+  margin: 0.35rem 0 0;
+  padding-left: 1.25rem;
+  list-style: disc;
+  max-width: 32rem;
+}
+.gs-board-list li {
+  font-size: 1rem;
+  line-height: 1.75;
+  color: var(--text-muted);
+}
+.gs-board-list li::marker { color: var(--soon-accent); }
 
 /* An inline link underlined in the salmon accent, like the card's .soon-link */
 .gs-link {
@@ -593,15 +607,6 @@ html.gs-swipe-left { overscroll-behavior-x: none; }
 .m3d-hint.is-on { opacity: 1; }
 @media (prefers-reduced-motion: reduce) { .m3d-hint { transition: none; } }
 
-.m3d-caption {
-  width: min(100%, calc(62svh * 4 / 3));
-  min-height: 3.1em;           /* two lines, so a shorter caption never moves what's under it */
-  margin: 0.7rem auto 0;
-  font-size: 0.92rem;
-  line-height: 1.55;
-  color: var(--text-muted);
-}
-
 /* Joined buttons, like a switch. The one showing is filled dark. Each
    button's edge overlaps its neighbor's, so the edge is a solid color (the
    same shade as the band's usual 28% dark edge): a see-through one would
@@ -849,14 +854,8 @@ html.gs-swipe-left { overscroll-behavior-x: none; }
 .gs-close-row {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;   /* the two buttons stay on the right, where they were beside the old sentence */
   gap: 1.5rem 3rem;
-}
-.gs-close-row p {
-  font-size: 1.1rem;
-  line-height: 1.6;
-  color: var(--text);
-  max-width: 34rem;
 }
 .gs-actions { display: flex; flex-wrap: wrap; gap: 0.85rem; flex-shrink: 0; }
 .gs-btn {
