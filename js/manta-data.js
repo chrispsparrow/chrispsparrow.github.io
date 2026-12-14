@@ -81,17 +81,18 @@ export const MANTA = {
          model-viewer's own distance. */
       minOrbit: 'auto 0deg 30%',
       maxOrbit: 'auto 180deg 170%',
-      /* Zoom with a trackpad pinch, Ctrl and the mouse wheel, Safari's
-         pinch, or the two buttons in the box's top right corner (touch
-         screens also have model-viewer's own pinch). button is how much one
-         press zooms, notch one step of a mouse wheel. The wheel alone still
-         scrolls the page, and over the board it shows a hint, at most once
-         every hintEvery seconds. */
       /* A sideways two-finger swipe on a trackpad over the board turns it,
          this many degrees for each pixel the page would have scrolled (a
          drag still works too). Elsewhere on the page the same swipe
          switches between System and Electronics. */
       swipeTurn: 0.4,
+      /* Zoom with a trackpad pinch, Ctrl and the mouse wheel, Safari's
+         pinch, or the two buttons in the box's bottom right corner (touch
+         screens also have model-viewer's own pinch, and phones only that,
+         since the buttons would cover the small board). button is how much
+         one press zooms, notch one step of a mouse wheel. The wheel alone
+         still scrolls the page, and over the board it shows a hint, at most
+         once every hintEvery seconds. */
       zoom: {
         label: 'Zoom',
         in: 'Zoom in',
@@ -109,13 +110,16 @@ export const MANTA = {
          of model-viewer's own fit. A 3 to 2 ratio of turns to swings repeats
          the whole path every 72 seconds. */
       orbit: { theta: -32, speed: 15, phiTop: 30, phiBottom: 150, period: 36, radius: 105 },
-      /* Once the orbit has stopped (a view picked, a drag, a zoom, a key),
-         it starts again by itself this many seconds after the last click,
-         drag, zoom or key on the board or its buttons, from wherever the
-         board is. Coming back to the Electronics view from System starts it
-         at once. Never under reduced motion. The orbit's caption says the
-         same number. */
+      /* A fixed view (Top, Angled, Back) holds for this many seconds after
+         the last click on the board or its buttons, then the orbit starts
+         again by itself from wherever the board is. It waits while the
+         mouse is over the board or the keyboard is on it. A drag, a swipe, a
+         zoom, an arrow key or Orbit picked while it runs stop the orbit until
+         Orbit is picked. Coming back to the Electronics view from System
+         starts it at once. Never by itself under reduced motion.
+         resumeNote is added to a fixed view's caption ({s} is the number). */
       resumeAfter: 10,
+      resumeNote: 'The orbit starts again after {s} seconds.',
       /* The point the camera looks at moves down when it looks from above
          and up when it looks from below (lift in meters, times the cosine of
          phi), so the board stays in the middle of the box with its tall
@@ -127,7 +131,7 @@ export const MANTA = {
          back reads as white as the front. */
       underside: { exposure: 2.2, from: 80, to: 140 },
       /* The view buttons. The first one is the orbit itself, and picking
-         it again while it runs stops it where it is (until resumeAfter). Each fixed view is a
+         it again while it runs stops it where it is. Each fixed view is a
          camera position (theta and phi in degrees, radius in %). Top looks
          straight down like KiCad's top render, so the radio shields show
          as flat white there, the same as in that render. Its caption shows
@@ -135,7 +139,7 @@ export const MANTA = {
       viewsLabel: 'View',
       views: [
         { id: 'orbit', label: 'Orbit',
-          caption: 'The camera circles the board and swings under it to show the back. Drag the board or pick a view to stop it. It starts again by itself after 10 seconds.' },
+          caption: 'The camera circles the board and swings under it to show the back. Drag the board or pick Orbit again to stop it.' },
         { id: 'top', label: 'Top', camera: { theta: 0, phi: 0, radius: 100 },
           caption: 'Straight down on the front of the board.' },
         { id: 'angled', label: 'Angled', camera: { theta: -30, phi: 58, radius: 92 },

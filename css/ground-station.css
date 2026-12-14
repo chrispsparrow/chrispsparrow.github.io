@@ -225,9 +225,11 @@
 /* When the browser scrolls to something (a Tab to it, say), leave room for
    the nav and the pinned bar, not just the nav (style.css has 6rem) */
 html { scroll-padding-top: calc(var(--gs-nav-h, 69px) + 3.75rem); }
-/* A sideways two-finger swipe switches the views on this page (and turns
-   the 3D board), so the browser mustn't take it as Back or Forward */
-html { overscroll-behavior-x: none; }
+/* While Electronics is open, a sideways two-finger swipe toward System
+   switches the views, so the browser mustn't take it as Back.
+   js/ground-station.js sets the class. On System the browser's own Back
+   swipe works as usual. */
+html.gs-swipe-left { overscroll-behavior-x: none; }
 /* Pinned: once the tabs would scroll up under the nav, js/ground-station.js
    adds .is-pinned and sets --gs-nav-h to the nav's height. The bar then sits
    right under the nav across the whole window, in the nav's see-through cream
@@ -535,11 +537,13 @@ html { overscroll-behavior-x: none; }
   width: min(100%, calc(62svh * 4 / 3));
   margin: 0.9rem auto 0;
 }
-/* Zoom in and out, in the box's top right corner: a plus and a minus drawn
-   with two bars, on a light square so they read over the board */
+/* Zoom in and out, in the box's bottom right corner (clear of the pinned
+   tabs, which can cover the top of the box): a plus and a minus drawn with
+   two bars, on a light square so they read over the board. Phones only
+   have the pinch, since there the buttons would cover the small board. */
 .m3d-zoom {
   position: absolute;
-  top: 0.5rem;
+  bottom: 0.5rem;
   right: 0.5rem;
   z-index: 2;
   display: flex;
@@ -579,7 +583,8 @@ html { overscroll-behavior-x: none; }
   bottom: 0.75rem;
   z-index: 2;
   transform: translateX(-50%);
-  max-width: calc(100% - 1.5rem);
+  max-width: calc(100% - 2 * (36px + 1.25rem));   /* clear of the zoom buttons */
+  width: max-content;
   padding: 0.45rem 0.8rem;
   border-radius: 3px;
   background: rgba(23,21,15,0.8);
@@ -897,11 +902,18 @@ html { overscroll-behavior-x: none; }
   .gs-btn { flex: 1 1 auto; }
   .sys-node { padding: 0.7rem 0.8rem 0.75rem; }
 }
+@media (max-width: 480px) {
+  .m3d-zoom-btn { width: 32px; height: 32px; }
+  .m3d-hint { max-width: calc(100% - 2 * (32px + 1.25rem)); font-size: 0.8rem; }
+}
 @media (pointer: coarse) {
   .lay-chip, .gs-seg-btn { min-height: 44px; }
   .m3d-zoom-btn { width: 44px; height: 44px; }
   /* The Pause and Play button looks the same, with a tap area 44px tall */
   .lay-toggle::before { content: ''; position: absolute; inset: -9px -6px; }
+}
+@media (pointer: coarse) and (max-width: 600px) {
+  .m3d-zoom { display: none; }
 }
 
 /* Hover only where there is a real pointer, so a tapped button on a phone

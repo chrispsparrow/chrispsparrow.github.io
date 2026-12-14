@@ -188,6 +188,8 @@
       p.inert = k !== i;
     });
     at = i;
+    // A sideways swipe toward the view on the left is the page's, not Back
+    document.documentElement.classList.toggle('gs-swipe-left', i > 0);
     if (!keepHash) {
       const url = location.pathname + location.search + (i ? '#' + ids[i] : '');
       history.replaceState(history.state, '', url);
@@ -226,11 +228,16 @@
   show(startAt < 0 ? 0 : startAt, { instant: true, keepHash: true });
   if (startAt > 0) {
     // The browser jumps to the #anchor itself, and the nav changes height
-    // once the hero is gone, so line the tabs up again after both
-    const settle = () => { if (!barInView()) scrollToBar(false); };
+    // once the hero is gone, so line the tabs up again after both, unless
+    // the reader has already started scrolling (or tapped or pressed a key):
+    // then the page stays where they took it
+    let moved = false;
+    const mark = () => { moved = true; };
+    ['wheel', 'touchstart', 'keydown', 'pointerdown'].forEach((t) => window.addEventListener(t, mark, { once: true, passive: true, capture: true }));
+    const settle = () => { if (!moved && !barInView()) scrollToBar(false); };
     requestAnimationFrame(() => scrollToBar(false));
     if (document.readyState === 'complete') setTimeout(settle, 350);
-    else window.addEventListener('load', () => { scrollToBar(false); setTimeout(settle, 350); }, { once: true });
+    else window.addEventListener('load', () => { if (!moved) scrollToBar(false); setTimeout(settle, 350); }, { once: true });
   }
 
   /* Tabs */
@@ -299,25 +306,49 @@
 
   /* Sideways two-finger swipe on a trackpad. The browser sends it as the
      wheel with a sideways deltaX. A swipe is a run of events with no gap
-     longer than GAP_MS. It switches once, when it has gone SWIPE_PX sideways
-     and twice as far sideways as up or down, and the rest of it (with the
-     glide after the fingers lift) does nothing. A Ctrl pinch is a zoom, and
-     the 3D board turns under a swipe (js/manta.js). The page has
-     overscroll-behavior-x: none, so the browser doesn't take the swipe as
-     Back or Forward. */
+     longer than GAP_MS. Its first few pixels decide whose it is: if it leans
+     clearly sideways (more than twice as far sideways as up or down) toward
+     a view that exists, it's the page's, and the browser gets none of it,
+     so it can't also go Back or Forward. Otherwise (a scroll, or toward
+     no view, like Back from System) the browser keeps it. The page's swipe
+     switches once, when it has gone SWIPE_PX sideways and still leans
+     sideways, and the rest of it (with the glide after the fingers lift)
+     does nothing, even where the new view puts the 3D board under the
+     pointer (this listener runs first, on the way down, and keeps the
+     events from it). A gesture that starts with Ctrl (a pinch), on the 3D
+     board (where a swipe turns the board, js/manta.js) or on something
+     that scrolls sideways is left alone to the end. While a view to the left is open, the
+     page also has overscroll-behavior-x: none (html.gs-swipe-left), in case
+     the browser starts its Back swipe before the page can claim it. */
   const GAP_MS = 250, SWIPE_PX = 90;
-  let wx = 0, wy = 0, wAt = -1e9, used = false;
+  const canGo = (d) => (d > 0 ? at < panels.length - 1 : d < 0 && at > 0);
+  const leans = (x, y) => Math.abs(x) > 2 * Math.abs(y);
+  let wx = 0, wy = 0, wAt = -1e9, kind = '', used = false;
   views.addEventListener('wheel', (e) => {
-    const now = performance.now();
-    if (now - wAt > GAP_MS) { wx = 0; wy = 0; used = false; }
+    // When the event happened, not when it got here: the first switch to
+    // Electronics can keep the page busy for half a second while the 3D board
+    // starts, and the rest of the swipe waits in line meanwhile
+    const now = e.timeStamp || performance.now();
+    if (now - wAt > GAP_MS) { wx = 0; wy = 0; kind = ''; used = false; }
     wAt = now;
-    if (used || e.ctrlKey || e.target.closest('model-viewer, .gs-board-viewer, input, textarea, select') || scrollsSideways(e.target)) return;
+    if (!kind && (e.ctrlKey || e.target.closest('model-viewer, .gs-board-viewer, input, textarea, select') || scrollsSideways(e.target))) kind = 'other';
+    if (kind === 'other') return;
     const k = e.deltaMode === 1 ? 18 : 1;
     wx += e.deltaX * k;
     wy += e.deltaY * k;
-    if (Math.abs(wx) < SWIPE_PX || Math.abs(wx) < 2 * Math.abs(wy)) return;
+    if (!kind) {
+      const claim = leans(wx, wy) && canGo(wx);
+      if (Math.abs(wx) + Math.abs(wy) < 3) {     // too little to tell yet: hold on to a likely swipe
+        if (claim && e.cancelable) e.preventDefault();
+        return;
+      }
+      kind = claim ? 'swipe' : 'other';
+      if (kind === 'other') return;
+    }
+    if (e.cancelable) e.preventDefault();
+    e.stopPropagation();
+    if (used || Math.abs(wx) < SWIPE_PX || !leans(wx, wy)) return;
     used = true;
-    if (wx > 0 && at < panels.length - 1) show(at + 1);
-    else if (wx < 0 && at > 0) show(at - 1);
-  }, { passive: true });
+    show(at + Math.sign(wx));
+  }, { passive: false, capture: true });
 })();

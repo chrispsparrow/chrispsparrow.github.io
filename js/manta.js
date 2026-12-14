@@ -14,7 +14,7 @@
                         each stepping through its views
      parts              the grouped parts list
    ============================================================ */
-import { MANTA, siteUrl } from './manta-data.js?v=20';
+import { MANTA, siteUrl } from './manta-data.js?v=22';
 
 const REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -113,9 +113,10 @@ spots('system').forEach((fig) => {
    view (Top, Angled, Back) or start the orbit again from wherever the board
    is, and a switch fades every part away (Bare board). Dragging the board,
    or a sideways two-finger swipe on a trackpad, turns it and stops the orbit
-   where it is. Once stopped, it starts again by itself 10
-   seconds (resumeAfter) after the last click, drag, swipe, zoom or key, and at once when
-   the visitor comes back to Electronics from System. The orbit only runs
+   where it is, and so does a zoom or picking Orbit while it runs. Those stop
+   it until Orbit is picked. A fixed view only holds for 10 seconds
+   (resumeAfter), then the orbit starts again by itself, and it also starts
+   at once when the visitor comes back to Electronics from System. The orbit only runs
    while the board is on screen and the tab is showing, and never starts by
    itself when the visitor asks for reduced motion. The orbit, views, captions and the
    board's own materials all come from MANTA.model.page. The model, its
@@ -168,7 +169,9 @@ function build3d(fig, cfg) {
     partBtns.on.setAttribute('aria-pressed', String(partsOn));
     partBtns.off.setAttribute('aria-pressed', String(!partsOn));
     const v = cfg.views.find((x) => x.id === mode);
-    caption.textContent = v ? v.caption : cfg.freeCaption;
+    // A fixed view's caption says the orbit comes back (never under reduced motion)
+    caption.textContent = !v ? cfg.freeCaption
+      : v.camera && !REDUCED ? `${v.caption} ${cfg.resumeNote.replace('{s}', cfg.resumeAfter)}` : v.caption;
   }
 
   function tick(now) {
@@ -193,8 +196,9 @@ function build3d(fig, cfg) {
 
   /* The orbit picks up where the board is: the same turn, and the moment of
      the swing at the same height, on its way down. The distance and the
-     look-at point glide back to the orbit's own. */
-  function resume() {
+     look-at point glide back to the orbit's own. quiet: it starts by itself,
+     so the caption changes without a screen reader reading it out. */
+  function resume(quiet) {
     if (loaded) {
       const c = mv.getCameraOrbit();
       const phi = Math.min(o.phiBottom, Math.max(o.phiTop, c.phi / DEG));
@@ -207,7 +211,9 @@ function build3d(fig, cfg) {
     if (mPerPct) zoomButtons(null);
     wake();
     update();
+    if (quiet) caption.setAttribute('aria-live', 'off');
     refresh();
+    if (quiet) setTimeout(() => caption.setAttribute('aria-live', 'polite'), 200);
   }
 
   function pick(id) {
@@ -215,7 +221,7 @@ function build3d(fig, cfg) {
     if (!v.camera && mode !== 'orbit') { resume(); return; }
     mv.setAttribute('field-of-view', cfg.fieldOfView);
     if (!v.camera) {
-      /* Orbit again while it runs: stop where it is */
+      /* Orbit again while it runs: stop where it is, until Orbit is picked */
       mode = 'free';
     } else {
       mode = id;
@@ -229,18 +235,24 @@ function build3d(fig, cfg) {
     refresh();
   }
 
-  /* Starts again by itself: resumeAfter seconds after the last click, drag,
-     zoom or key, a stopped board goes back to its orbit. wake() restarts the
-     wait. While a finger or the mouse is still down it waits for it. */
-  let idleTimer = 0;
+  /* Starts again by itself: a fixed view (Top, Angled, Back) goes back to
+     the orbit resumeAfter seconds after the last click on the board or its
+     buttons. wake() starts the wait over. It waits while a finger or the
+     mouse button is down, while the mouse is over the board, and while the
+     keyboard is on the board or its zoom buttons, so the board doesn't turn
+     away while someone is looking closely. A drag, swipe, zoom or arrow key
+     ('free') stops it until Orbit is picked. */
+  let idleTimer = 0, hovering = false;
+  const fixedView = () => cfg.views.some((v) => v.id === mode && v.camera);
+  const busy = () => held || hovering || mv.parentElement.contains(document.activeElement);
   function wake() {
     clearTimeout(idleTimer);
     idleTimer = 0;
-    if (REDUCED || mode === 'orbit') return;
+    if (REDUCED || !fixedView()) return;
     idleTimer = setTimeout(() => {
       idleTimer = 0;
-      if (held) wake();
-      else if (mode !== 'orbit') resume();
+      if (busy()) wake();
+      else if (fixedView()) resume(true);
     }, cfg.resumeAfter * 1000);
   }
 
@@ -284,7 +296,10 @@ function build3d(fig, cfg) {
   });
   mv.addEventListener('camera-change', (e) => {
     light();
-    if (e.detail && e.detail.source === 'user-interaction' && !held && performance.now() - keyAt < 500) stop();
+    if (e.detail && e.detail.source === 'user-interaction') {
+      if (mPerPct) zoomButtons(mv.getCameraOrbit().radius);   // model-viewer's own pinch or Page keys
+      if (!held && performance.now() - keyAt < 500) stop();
+    }
   });
 
   /* Brighter from below (see underside in the data file) */
@@ -343,15 +358,20 @@ function build3d(fig, cfg) {
      the zoom limits in the data file. The wheel alone still scrolls the page
      (js/main.js keeps it away from model-viewer), and over the board a short
      hint says how to zoom. On a touch screen model-viewer's own pinch works
-     as before. A zoom stops the orbit like a drag, and the orbit starts
-     again 10 seconds later. */
+     as before. A zoom stops the orbit like a drag, until Orbit is picked. */
   const z = cfg.zoom;
   const frame = mv.parentElement;
+  // The wait for a fixed view holds while the mouse is over the board (see
+  // wake), and starts over when it or the keyboard leaves
+  frame.addEventListener('pointerenter', (e) => { if (e.pointerType !== 'touch') hovering = true; });
+  frame.addEventListener('pointerleave', (e) => { if (e.pointerType !== 'touch') { hovering = false; wake(); } });
+  frame.addEventListener('focusout', (e) => { if (!frame.contains(e.relatedTarget)) wake(); });
   const pctOf = (orbit) => parseFloat(String(orbit).trim().split(/\s+/)[2]);
   let mPerPct = 0;                  // meters per % of model-viewer's own distance (measured on load)
   let zr = 0, zt = null, zAt = -1e9;   // where the zoom is heading: distance and look-at point
-  const zoomIn = el('button', { type: 'button', class: 'm3d-zoom-btn m3d-zoom-in', 'aria-label': z.in, title: z.in });
-  const zoomOut = el('button', { type: 'button', class: 'm3d-zoom-btn m3d-zoom-out', 'aria-label': z.out, title: z.out });
+  // Unavailable until the model has loaded
+  const zoomIn = el('button', { type: 'button', class: 'm3d-zoom-btn m3d-zoom-in', 'aria-label': z.in, title: z.in, 'aria-disabled': 'true' });
+  const zoomOut = el('button', { type: 'button', class: 'm3d-zoom-btn m3d-zoom-out', 'aria-label': z.out, title: z.out, 'aria-disabled': 'true' });
   const hint = el('div', { class: 'm3d-hint', 'aria-hidden': 'true', text: z.hint });
   frame.append(el('div', { class: 'm3d-zoom', role: 'group', 'aria-label': z.label }, zoomIn, zoomOut), hint);
   // model-viewer never brings the camera inside a ball around the whole
@@ -421,9 +441,21 @@ function build3d(fig, cfg) {
     mv.setAttribute('camera-orbit', `${tt}rad ${c.phi}rad ${c.radius}m`);
     if (REDUCED) mv.jumpCameraToGoal();
   }
+  /* A gesture is a run of wheel events with no gap over 250 ms. Its start
+     decides what it is: a swipe if it leans clearly sideways (more than
+     twice as far sideways as up or down), so a scroll that wobbles sideways
+     never turns the board. Browsers only let a page take over a trackpad
+     gesture from its first event, so the decision can't wait. The gap is
+     measured by when the events happened (timeStamp), so a gesture that
+     waited in line while the page was busy stays one gesture. */
+  let gAt = -1e9, gKind = '';
   let hintAt = -1e9, hintTimer = 0;
   frame.addEventListener('wheel', (e) => {
-    if (!e.ctrlKey && Math.abs(e.deltaX) > Math.abs(e.deltaY)) {
+    const now = e.timeStamp || performance.now();
+    if (now - gAt > 250) gKind = '';
+    gAt = now;
+    if (!gKind && (e.deltaX || e.deltaY)) gKind = !e.ctrlKey && Math.abs(e.deltaX) > 2 * Math.abs(e.deltaY) ? 'swipe' : 'other';
+    if (gKind === 'swipe' && !e.ctrlKey) {
       e.preventDefault();
       turnBy(e.deltaX * (e.deltaMode === 1 ? 18 : 1) * cfg.swipeTurn);
       return;
@@ -440,10 +472,14 @@ function build3d(fig, cfg) {
     }
     e.preventDefault();                    // not the browser's own page zoom
     const d = e.deltaY * (e.deltaMode === 1 ? 18 : e.deltaMode === 2 ? 400 : 1);
-    // A mouse wheel moves in whole steps of about 100, a pinch in small
-    // fractional ones (the browser sends 100 times the log of its scale)
-    const notch = Number.isInteger(d) && Math.abs(d) >= 50;
-    zoomBy(notch ? Math.pow(z.notch, Math.sign(d) * Math.min(3, Math.abs(d) / 100)) : Math.exp(d / 100), e.clientX, e.clientY);
+    // A pinch comes as a run of small steps (the browser sends 100 times the
+    // log of its scale), and those zoom by exactly that much. Anything as big
+    // as one notch's worth is a mouse wheel: about 100 a notch at 100% page
+    // zoom, 91 at 110%, other amounts in other browsers. Each notch zooms by
+    // z.notch, up to 3 notches in one event.
+    const cap = 100 * Math.log(z.notch);
+    zoomBy(Math.abs(d) < cap ? Math.exp(d / 100)
+      : Math.pow(z.notch, Math.sign(d) * Math.min(3, Math.max(1, Math.round(Math.abs(d) / 100)))), e.clientX, e.clientY);
   }, { passive: false, capture: true });      // before main.js stops it on the viewer
   // Safari on a Mac pinches with its own gesture events (not on touch
   // screens, where model-viewer's pinch already works)
@@ -482,7 +518,7 @@ function build3d(fig, cfg) {
     let active = panel.classList.contains('is-active');
     new MutationObserver(() => {
       const now = panel.classList.contains('is-active');
-      if (now && !active && !REDUCED && mode !== 'orbit') resume();
+      if (now && !active && !REDUCED && mode !== 'orbit') resume(true);
       active = now;
     }).observe(panel, { attributes: true, attributeFilter: ['class'] });
   }
@@ -534,7 +570,7 @@ function buildLayout(root, cfg) {
     let cycling = !REDUCED;
     let onScreen = false, ready = false, loadedKey = '', seq = 0;
     let hovered = false, keyed = false, quietUntil = 0;
-    let prevTimer = 0, capTimer = 0;
+    let prevTimer = 0, capTimer = 0, fadeUntil = 0;
     const FADE_MS = 550;      // .lay-img's fade in css/ground-station.css
 
     const fileUrl = (key, w) => siteUrl(`${box.folder}${key}-${w}.webp${box.versions?.[key] ? `?v=${box.versions[key]}` : ''}`);
@@ -650,11 +686,19 @@ function buildLayout(root, cfg) {
       const view = findView(id);
       const key = keyOf(view);
       const token = ++seq;
+      // A fade still running finishes first (both pictures are showing until
+      // it does), so a click in the middle of one never makes a picture jump.
+      // Only the last of a quick run of clicks is shown.
+      const wait = fadeUntil - performance.now();
+      if (wait > 0) {
+        await new Promise((r) => setTimeout(r, wait));
+        if (token !== seq) return;
+      }
       const cur = imgs.find((i) => i.classList.contains('is-on')) || imgs[1];
       const next = imgs.find((i) => i !== cur);
       if (cur.dataset.key === key) { cur.alt = view.alt; return; }
-      // Only after a quick run of clicks is the hidden picture still held
-      // under the one fading in. Let it go before it gets the new picture.
+      // The old picture under the last fade is hidden by now. Let it go
+      // before it gets the new picture.
       if (next.classList.contains('is-prev')) { clearTimeout(prevTimer); next.classList.remove('is-prev'); }
       stage.setAttribute('aria-busy', 'true');
       next.dataset.key = key;
@@ -678,6 +722,7 @@ function buildLayout(root, cfg) {
       cur.setAttribute('aria-hidden', 'true');
       cur.alt = '';
       prevTimer = setTimeout(() => cur.classList.remove('is-prev'), REDUCED ? 0 : FADE_MS + 50);
+      fadeUntil = performance.now() + (REDUCED ? 0 : FADE_MS + 60);
       stage.setAttribute('aria-busy', 'false');
     }
 
