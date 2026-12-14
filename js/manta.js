@@ -14,7 +14,7 @@
                         each stepping through its views, and their zoom
      parts              the grouped parts list, with a note on each part
    ============================================================ */
-import { MANTA, siteUrl } from './manta-data.js?v=27';
+import { MANTA, siteUrl } from './manta-data.js?v=28';
 
 const REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 /* A phone: touch first, with no hover. The page is simpler there, for
@@ -641,7 +641,7 @@ function build3d(fig, cfg) {
         // (__THREE__) so a second copy warns. The walk's copy is meant to be
         // separate, so the mark goes first.
         if (!walkMod) { try { delete window.__THREE__; } catch (_) { /* not ours to clear */ } }
-        walkMod = walkMod || import('./manta-walk.js?v=1');
+        walkMod = walkMod || import('./manta-walk.js?v=2');
         const { createWalk } = await walkMod;
         walker = walker || createWalk({
           host: frame, src: siteUrl(MANTA.model.src), boardMaterials: cfg.boardMaterials,

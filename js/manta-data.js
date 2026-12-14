@@ -80,7 +80,7 @@ export const MANTA = {
         minimize: 'Minimize',
         walk: 'Walk',
         exit: 'Exit',
-        hint: 'Press Escape to use the buttons',
+        hint: 'Press Escape to change settings',
         paused: 'or press Escape',
       },
       /* Shown until the model loads: the first frame of the orbit, 4:3.

@@ -9,17 +9,20 @@
    file draws the board and the tuna, and moves them.
 
    The scene works in millimeters. The board model (the same file the viewer
-   shows) has no part-by-part pieces, so the parts' collision boxes are made
-   here from the model itself: every part triangle above the board's top
-   (or below its bottom, for the underside) is laid onto a 0.25 mm grid with
-   its height, and touching cells of about the same height are joined into
-   one box. A box is the part's footprint and its top, standing on the
-   board. The tuna stands on the highest box under it, a box much taller
-   than its step is a wall, and it can't leave the board's outline.
+   shows) has its parts merged, so the parts' collision boxes come from a
+   small file, assets/manta/manta-walk-colliders.json, made by
+   make_walk_colliders.mjs (in the Manta project's docs\website-mock\tools
+   folder) from each part's own triangles in this model, with KiCad's export
+   telling the parts apart. Each part has its own boxes, kept inside the part
+   and turned with it. A part with very different heights (a radio module's
+   shield on its thin board, a connector's body over its pins, a rounded top)
+   has a box for each height. Pads, traces and silkscreen are never boxes. The tuna stands on the highest box under it, a box much taller than
+   its step is a wall, and it can't leave the board's outline.
 
    The tuna wiggles all the time (a sine bend in its vertex shader), and
    faster when it moves. W, A, S and D or the arrow keys move it, Space
-   jumps, and the mouse turns it and tilts the camera (pointer lock). The
+   jumps (and jumps again in the air, enough times in a row to get on top of
+   the tallest part), and the mouse turns it and tilts the camera (pointer lock). The
    camera follows behind it and moves in front of any part (or the board)
    that would come between them. Paused, the tuna's input and wiggle stop,
    but it still settles: it pops up onto a part that is turned back on
@@ -31,103 +34,43 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 const MM = 1000;                 // the model is in meters
-const CELL = 0.25;               // mm, the grid the part boxes are made on
-const MIN_PART = 0.12;           // mm, flatter than this is printing on the board, not a part
-const JOIN = 0.3;                // mm, neighbor cells this close in height are one box
+/* The parts' collision boxes (see above), only loaded here */
+const COLLIDERS = new URL('../assets/manta/manta-walk-colliders.json?v=1', import.meta.url).href;
 const TUNA_LEN = 1.6;            // mm, about as long as an 0603 resistor
 const RADIUS = 0.42;             // mm, the tuna's footprint for collisions
 const STEP = 0.18;               // mm, a ledge it walks up without a jump
 const SPEED = 9;                 // mm/s
 const GRAVITY = 56;              // mm/s²
 const JUMP = 2.2;                // mm, how high a jump goes
+const JUMP_MARGIN = 0.5;         // mm, chained jumps clear the tallest part by at least this
 const POP = 0.6;                 // mm, the little bounce when a part comes back around it
 const CAM_DIST = 5;              // mm behind the tuna, + and - change it
 const CAM_MIN = 2, CAM_MAX = 14;
 const FADE_MS = 350;             // the parts fade, as in the viewer
 
-/* ── Collision boxes from the model ───────────────────────── */
-/* Heights of the part triangles over a grid, one grid per side. h holds
-   how far a part reaches above the side's surface at each cell. */
-function partGrids(parts, bounds, top, bottom) {
-  const nx = Math.ceil((bounds.max.x - bounds.min.x) / CELL) + 1;
-  const nz = Math.ceil((bounds.max.z - bounds.min.z) / CELL) + 1;
-  const front = new Float32Array(nx * nz), back = new Float32Array(nx * nz);
-  const x0 = bounds.min.x, z0 = bounds.min.z;
-  const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
-  const mark = (grid, i, j, h) => {
-    if (i < 0 || j < 0 || i >= nx || j >= nz) return;
-    const k = j * nx + i;
-    if (h > grid[k]) grid[k] = h;
-  };
-  for (const mesh of parts) {
-    const pos = mesh.geometry.attributes.position;
-    const idx = mesh.geometry.index;
-    const n = idx ? idx.count : pos.count;
-    const m = mesh.matrixWorld;
-    for (let t = 0; t < n; t += 3) {
-      a.fromBufferAttribute(pos, idx ? idx.getX(t) : t).applyMatrix4(m);
-      b.fromBufferAttribute(pos, idx ? idx.getX(t + 1) : t + 1).applyMatrix4(m);
-      c.fromBufferAttribute(pos, idx ? idx.getX(t + 2) : t + 2).applyMatrix4(m);
-      const up = Math.max(a.y, b.y, c.y) - top;          // above the top surface
-      const down = bottom - Math.min(a.y, b.y, c.y);     // below the bottom surface
-      const grids = [];
-      if (up > MIN_PART) grids.push([front, up]);
-      if (down > MIN_PART) grids.push([back, down]);
-      if (!grids.length) continue;
-      const ax = (a.x - x0) / CELL, az = (a.z - z0) / CELL;
-      const bx = (b.x - x0) / CELL, bz = (b.z - z0) / CELL;
-      const cx = (c.x - x0) / CELL, cz = (c.z - z0) / CELL;
-      const i0 = Math.floor(Math.min(ax, bx, cx)), i1 = Math.floor(Math.max(ax, bx, cx));
-      const j0 = Math.floor(Math.min(az, bz, cz)), j1 = Math.floor(Math.max(az, bz, cz));
-      for (const [grid, h] of grids) {
-        if (i1 - i0 <= 1 && j1 - j0 <= 1) {
-          for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) mark(grid, i, j, h);
-          continue;
-        }
-        // cell centers inside the triangle, and the corners' own cells
-        const d = (bz - cz) * (ax - cx) + (cx - bx) * (az - cz);
-        if (Math.abs(d) < 1e-9) continue;              // seen edge on
-        for (let i = i0; i <= i1; i++) {
-          for (let j = j0; j <= j1; j++) {
-            const px = i + 0.5, pz = j + 0.5;
-            const l1 = ((bz - cz) * (px - cx) + (cx - bx) * (pz - cz)) / d;
-            const l2 = ((cz - az) * (px - cx) + (ax - cx) * (pz - cz)) / d;
-            if (l1 >= -0.05 && l2 >= -0.05 && l1 + l2 <= 1.05) mark(grid, i, j, h);
-          }
-        }
-        mark(grid, Math.floor(ax), Math.floor(az), h);
-        mark(grid, Math.floor(bx), Math.floor(bz), h);
-        mark(grid, Math.floor(cx), Math.floor(cz), h);
-      }
+/* ── Collision boxes ──────────────────────────────────────── */
+/* The file's boxes, for one side, in the walk's frame: that side's surface
+   at y = 0, the board's middle at x = z = 0, z mirrored on the back. A box
+   turns with its part: x and z are its middle, hu and hw half its length and
+   width along the part (c and s the part's angle), h its height off the
+   board. x0 to z1 is the square around it, for the buckets. */
+function sideBoxes(data, sideSign, cx, cz, top, bottom) {
+  const out = [];
+  for (const p of data.parts) {
+    for (const [sd, X, Z, hu, hw, ang, Y] of p.boxes) {
+      if (sd !== sideSign) continue;
+      const back = sideSign < 0;
+      const x = X * MM - cx, z = (Z * MM - cz) * (back ? -1 : 1);
+      const a = back ? -ang : ang;
+      const c = Math.cos(a), s = Math.sin(a);
+      const u = hu * MM, w = hw * MM;
+      const ax = Math.abs(c) * u + Math.abs(s) * w, az = Math.abs(s) * u + Math.abs(c) * w;
+      const h = back ? bottom - Y * MM : Y * MM - top;
+      if (h <= 0) continue;
+      out.push({ ref: p.ref, x, z, hu: u, hw: w, c, s, h, x0: x - ax, x1: x + ax, z0: z - az, z1: z + az });
     }
   }
-  return { nx, nz, x0, z0, front, back };
-}
-/* Touching cells of about the same height become one box:
-   { x0, x1, z0, z1, h } in the side's own surface frame */
-function boxesOf(grid, nx, nz, x0, z0) {
-  const seen = new Uint8Array(nx * nz);
-  const stack = new Int32Array(nx * nz);
-  const boxes = [];
-  for (let k = 0; k < nx * nz; k++) {
-    if (seen[k] || grid[k] <= MIN_PART) continue;
-    let sp = 0, i0 = nx, i1 = -1, j0 = nz, j1 = -1, h = 0;
-    stack[sp++] = k; seen[k] = 1;
-    while (sp) {
-      const q = stack[--sp];
-      const i = q % nx, j = (q - i) / nx, hq = grid[q];
-      if (i < i0) i0 = i; if (i > i1) i1 = i; if (j < j0) j0 = j; if (j > j1) j1 = j;
-      if (hq > h) h = hq;
-      const nb = [i > 0 ? q - 1 : -1, i < nx - 1 ? q + 1 : -1, j > 0 ? q - nx : -1, j < nz - 1 ? q + nx : -1];
-      for (const r of nb) {
-        if (r < 0 || seen[r] || grid[r] <= MIN_PART || Math.abs(grid[r] - hq) > JOIN) continue;
-        seen[r] = 1;
-        stack[sp++] = r;
-      }
-    }
-    boxes.push({ x0: x0 + i0 * CELL, x1: x0 + (i1 + 1) * CELL, z0: z0 + j0 * CELL, z1: z0 + (j1 + 1) * CELL, h });
-  }
-  return boxes;
+  return out;
 }
 /* Boxes in buckets 4 mm across, for quick lookups around the tuna */
 function bucketed(boxes) {
@@ -155,9 +98,12 @@ function bucketed(boxes) {
     },
   };
 }
+/* Does a circle of radius r at (x, z) touch the box? (in the box's own frame) */
 const hits = (b, x, z, r) => {
-  const dx = Math.max(b.x0 - x, 0, x - b.x1), dz = Math.max(b.z0 - z, 0, z - b.z1);
-  return dx * dx + dz * dz < r * r;
+  const dx = x - b.x, dz = z - b.z;
+  const u = Math.abs(dx * b.c + dz * b.s) - b.hu, w = Math.abs(-dx * b.s + dz * b.c) - b.hw;
+  const du = Math.max(u, 0), dw = Math.max(w, 0);
+  return du * du + dw * dw < r * r;
 };
 /* The board's outline (a convex hull of the board's own points, seen from above) */
 function hull(points) {
@@ -308,7 +254,11 @@ export function createWalk(opts) {
   const ready = (async () => {
     const loader = new GLTFLoader();
     loader.setMeshoptDecoder(MeshoptDecoder);
-    const gltf = await loader.loadAsync(opts.src);
+    const boxFile = fetch(COLLIDERS).then((r) => {
+      if (!r.ok) throw new Error('walk colliders: ' + r.status);
+      return r.json();
+    });
+    const [gltf, boxData] = await Promise.all([loader.loadAsync(opts.src), boxFile]);
     const model = gltf.scene;
     model.scale.setScalar(MM);
     model.updateMatrixWorld(true);
@@ -342,11 +292,13 @@ export function createWalk(opts) {
     const h = hull(pts);
     outline = { top: h, back: h.map(([x, z]) => [x, -z]).reverse() };
     // the part boxes, each side in its own frame (x across, z mirrored on the back)
-    const all = new THREE.Box3().setFromObject(model);
-    const g = partGrids(parts, all, top, bottom);
-    const front = boxesOf(g.front, g.nx, g.nz, g.x0 - cx, g.z0 - cz);
-    const under = boxesOf(g.back, g.nx, g.nz, g.x0 - cx, g.z0 - cz).map((b) => ({ x0: b.x0, x1: b.x1, z0: -b.z1, z1: -b.z0, h: b.h }));
+    const front = sideBoxes(boxData, 1, cx, cz, top, bottom);
+    const under = sideBoxes(boxData, -1, cx, cz, top, bottom);
     colliders = { top: bucketed(front), back: bucketed(under) };
+    // enough jumps in a row to get on top of the tallest part, with a margin
+    const tallest = Math.max(0, ...front.map((b) => b.h), ...under.map((b) => b.h));
+    maxJumps = Math.max(1, Math.ceil((tallest + JUMP_MARGIN) / JUMP));
+    stats.tallest = tallest;
     model.position.set(-cx, -mid, -cz);
     board.add(model);
     flip.position.y = -T / 2;
@@ -373,6 +325,7 @@ export function createWalk(opts) {
   const me = { x: 0, y: 0, z: 0, vy: 0, yaw: 0, ground: true };
   let pitch = 0.55, dist = CAM_DIST, camDist = CAM_DIST;
   let walking = false, active = false, raf = 0, last = 0, wig = 0;
+  let maxJumps = 1, jumps = 0;              // jumps since it last stood on something
   const keys = new Set();
 
   function boxesNow() { return partsOn ? colliders[side] : null; }
@@ -390,6 +343,37 @@ export function createWalk(opts) {
     if (!c) return false;
     for (const b of c.near(x, z, RADIUS)) if (hits(b, x, z, RADIUS) && b.h > feet + STEP) return true;
     return false;
+  }
+  /* For the checks: which part's box the tuna is standing on, if any */
+  function standingOn() {
+    const c = boxesNow();
+    if (!c || !me.ground) return null;
+    let best = null;
+    for (const b of c.near(me.x, me.z, RADIUS)) if (hits(b, me.x, me.z, RADIUS) && Math.abs(b.h - me.y) < 1e-6 && me.y > 0) best = b.ref;
+    return best;
+  }
+  /* For the checks only: the boxes as wireframes over the board (off unless a check turns them on) */
+  let showBoxes = false, boxLines = null, view = null;
+  function drawBoxes() {
+    if (boxLines) { scene.remove(boxLines); boxLines.geometry.dispose(); boxLines.material.dispose(); boxLines = null; }
+    if (!showBoxes || !partsOn) return;
+    const v = [];
+    const edges = [[0, 1], [1, 2], [2, 3], [3, 0], [4, 5], [5, 6], [6, 7], [7, 4], [0, 4], [1, 5], [2, 6], [3, 7]];
+    for (const b of colliders[side].all) {
+      const pts = [];
+      for (const y of [0.005, b.h]) {
+        for (const [su, sw] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+          const u = su * b.hu, w = sw * b.hw;
+          pts.push([b.x + u * b.c - w * b.s, y, b.z + u * b.s + w * b.c]);
+        }
+      }
+      for (const [i, k] of edges) v.push(...pts[i], ...pts[k]);
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(v, 3));
+    boxLines = new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color: '#e0218a', depthTest: false, transparent: true, opacity: 0.9 }));
+    boxLines.renderOrder = 10;
+    scene.add(boxLines);
   }
   /* The highest box around the tuna's footprint right now */
   function highestAround(x, z) {
@@ -421,6 +405,7 @@ export function createWalk(opts) {
     side = s;
     flip.rotation.x = s === 'back' ? Math.PI : 0;
     flip.updateMatrixWorld(true);
+    if (showBoxes) drawBoxes();
     if (first) { place(); return; }
     if (was !== s) {
       // the same spot, seen from the other side: z and the heading mirror
@@ -437,6 +422,7 @@ export function createWalk(opts) {
     const was = partsOn;
     partsOn = on;
     fadeFrom = alpha; fadeTo = on ? 1 : 0; fadeAt = performance.now();
+    if (showBoxes) drawBoxes();
     if (first) { alpha = fadeTo; paintParts(alpha); return; }
     if (on && !was) {
       // inside a part that just came back: up onto its top, with a small bounce
@@ -468,13 +454,29 @@ export function createWalk(opts) {
     if (!walking) return;
     if (e.code === 'Space') {
       e.preventDefault();
-      if (e.type === 'keydown' && me.ground && !e.repeat) { me.vy = Math.sqrt(2 * GRAVITY * JUMP); me.ground = false; }
+      if (e.type === 'keydown' && !e.repeat) jump();
       return;
     }
     const k = KEY[e.code];
     if (!k) return;
     e.preventDefault();
     if (e.type === 'keydown') keys.add(k); else keys.delete(k);
+  }
+  /* A jump from the ground is the same as always. In the air, Space jumps
+     again while jumps are left: on the way up it adds a whole jump to how
+     high it goes, and on the way down it starts a new jump from there. So
+     jumps chained on the way up reach about maxJumps × JUMP over where it
+     took off, whatever their timing. */
+  function jump() {
+    const v0 = Math.sqrt(2 * GRAVITY * JUMP);
+    if (me.ground) {
+      me.vy = v0;
+      me.ground = false;
+      jumps = 1;
+    } else if (jumps < maxJumps) {
+      me.vy = me.vy > 0 ? Math.sqrt(me.vy * me.vy + v0 * v0) : v0;
+      jumps = Math.max(jumps, 1) + 1;
+    }
   }
   function onMouse(e) {
     if (!walking) return;
@@ -501,6 +503,7 @@ export function createWalk(opts) {
 
   /* ── The frame ── */
   const ray = new THREE.Ray(), hitPt = new THREE.Vector3(), boxTmp = new THREE.Box3();
+  const localO = new THREE.Vector3(), localD = new THREE.Vector3();
   function step(dt) {
     // fade
     if (alpha !== fadeTo) {
@@ -542,8 +545,9 @@ export function createWalk(opts) {
     if (!me.ground) {
       me.vy -= GRAVITY * dt;
       me.y += me.vy * dt;
-      const g = groundAt(me.x, me.z, Math.max(me.y, me.y - me.vy * dt) + 1e-4);
-      if (me.vy <= 0 && me.y <= g) { me.y = g; me.vy = 0; me.ground = true; }   // lands only on the way down
+      // a ledge up to a step above its feet counts, as when walking: it moved over it in the air
+      const g = groundAt(me.x, me.z, Math.max(me.y, me.y - me.vy * dt) + STEP);
+      if (me.vy <= 0 && me.y <= g) { me.y = g; me.vy = 0; me.ground = true; jumps = 0; }   // lands only on the way down
     }
     uniforms.uTime.value = wig;
     uniforms.uAmp.value = moving ? 0.075 : 0.045;
@@ -554,16 +558,20 @@ export function createWalk(opts) {
     const head = new THREE.Vector3(me.x, me.y + 0.45, me.z);
     const back = new THREE.Vector3(-Math.sin(me.yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(me.yaw) * Math.cos(pitch));
     let free = dist;
-    ray.set(head, back);
     const c = boxesNow();
     if (c) {
       const end = head.clone().addScaledVector(back, dist);
       const r = Math.hypot(end.x - head.x, end.z - head.z) + 0.5;
       for (const b of c.near((head.x + end.x) / 2, (head.z + end.z) / 2, r)) {
-        boxTmp.min.set(b.x0 - 0.1, -1, b.z0 - 0.1);
-        boxTmp.max.set(b.x1 + 0.1, b.h + 0.1, b.z1 + 0.1);
-        if (boxTmp.containsPoint(head)) continue;                     // standing in its margin
-        if (ray.intersectBox(boxTmp, hitPt)) free = Math.min(free, hitPt.distanceTo(head));
+        // the ray in the box's own frame, where the box is square to the axes
+        const dx = head.x - b.x, dz = head.z - b.z;
+        localO.set(dx * b.c + dz * b.s, head.y, -dx * b.s + dz * b.c);
+        localD.set(back.x * b.c + back.z * b.s, back.y, -back.x * b.s + back.z * b.c);
+        boxTmp.min.set(-b.hu - 0.1, -1, -b.hw - 0.1);
+        boxTmp.max.set(b.hu + 0.1, b.h + 0.1, b.hw + 0.1);
+        if (boxTmp.containsPoint(localO)) continue;                   // standing in its margin
+        ray.set(localO, localD);
+        if (ray.intersectBox(boxTmp, hitPt)) free = Math.min(free, hitPt.distanceTo(localO));
       }
     }
     if (back.y < 0) free = Math.min(free, (head.y - 0.15) / -back.y);   // never under the board
@@ -572,6 +580,7 @@ export function createWalk(opts) {
     camera.position.copy(head).addScaledVector(back, camDist);
     camera.position.y = Math.max(camera.position.y, 0.15);
     camera.lookAt(head);
+    if (view) { camera.position.fromArray(view[0]); camera.lookAt(new THREE.Vector3().fromArray(view[1])); }   // a check's fixed camera
     return moving;
   }
   function render() { renderer.render(scene, camera); }
@@ -651,8 +660,11 @@ export function createWalk(opts) {
     zoom(f) { dist = Math.min(CAM_MAX, Math.max(CAM_MIN, dist * f)); camDist = Math.min(camDist, dist); if (!walking) { step(0); render(); } },
     /* for the checks: where the tuna is, and the boxes */
     debug: () => ({ ...me, side, partsOn, walking, alpha, dist, camDist, cam: camera.position.toArray(), boxes: stats.boxes,
-      under: groundAt(me.x, me.z, me.y + STEP), highest: highestAround(me.x, me.z) }),
+      under: groundAt(me.x, me.z, me.y + STEP), highest: highestAround(me.x, me.z), jumps, maxJumps, tallest: stats.tallest,
+      standingOn: standingOn() }),
     debugBoxes: () => colliders[side].all,
+    debugShowBoxes(on) { showBoxes = !!on; drawBoxes(); if (!walking) { step(0); render(); } },
+    debugView(eye, look) { view = eye ? [eye, look] : null; if (!walking) { step(0); render(); } },
     debugTeleport(x, z, y = 0) { me.x = x; me.z = z; me.y = y; me.vy = 0; me.ground = false; loop(); },
     debugFace(yaw) { me.yaw = yaw; },
   };
