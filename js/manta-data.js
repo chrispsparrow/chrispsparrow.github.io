@@ -34,14 +34,16 @@ export const MANTA = {
 
   /* ── 3D board (home page card and ground station page) ─────────────── */
   model: {
-    /* Color-fixed copy of KiCad's export: docs\website-mock\tools\fix_glb_colors.mjs */
-    src: 'assets/manta/manta-board-white.min.glb?v=2',
+    /* Color-fixed copy of KiCad's export (docs\website-mock\tools\fix_glb_colors.mjs),
+       with the traces laid on the white mask in light gray
+       (docs\website-mock\tools\add_traces_glb.mjs) */
+    src: 'assets/manta/manta-board-white.min.glb?v=3',
     /* Shown until the model loads on the home page card. A still of the
        model at the starting camera below, 3:2 like the card's box,
        transparent background. Re-render it with
        docs\website-mock\tools\render_poster.mjs whenever the model or the
        camera changes (and the page viewer's with its page mode). */
-    poster: 'assets/manta/manta-board-poster.webp?v=4',
+    poster: 'assets/manta/manta-board-poster.webp?v=5',
     alt: '3D model of the Manta ground station board, a white six-sided board with three radio modules. Drag to spin it around.',
     /* Starting camera for the home page card's viewer. Its box is 3:2. The
        camera looks down from 45 degrees, far enough back that the board
@@ -70,7 +72,7 @@ export const MANTA = {
     page: {
       /* Shown until the model loads: the first frame of the orbit, 4:3.
          Made with render_poster.mjs in page mode (see poster above). */
-      poster: 'assets/manta/manta-board-page-poster.webp?v=1',
+      poster: 'assets/manta/manta-board-page-poster.webp?v=2',
       fieldOfView: '30deg',
       /* The camera can go all the way over and under the board. Zoom stays
          between 60 and 170% of model-viewer's own distance. */
@@ -118,10 +120,10 @@ export const MANTA = {
       partsLabel: 'Parts',
       parts: { on: 'With parts', off: 'Bare board' },
       /* The bare board's own materials (KiCad's _pad, _silkscreen,
-         _soldermask and _PCB meshes). Bare board fades every other material
-         out. docs\website-mock\tools\board_materials.py prints this list
-         for a new model. */
-      boardMaterials: ['mat_42', 'mat_43', 'mat_45', 'mat_47'],
+         _soldermask and _PCB meshes, and the traces). Bare board fades every
+         other material out. docs\website-mock\tools\board_materials.py
+         prints this list for a new model. */
+      boardMaterials: ['mat_42', 'mat_43', 'mat_45', 'mat_47', 'traces_under_mask'],
     },
   },
 
