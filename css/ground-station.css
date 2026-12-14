@@ -216,6 +216,29 @@
   background-clip: content-box;
 }
 .gs-switch[hidden] { display: none; }
+/* flow-root keeps the tabs' top margin inside the slot, so the slot's height
+   is all the room the tabs take up */
+.gs-switch-slot { display: flow-root; }
+/* Pinned: once the tabs would scroll up under the nav, js/ground-station.js
+   adds .is-pinned and sets --gs-nav-h to the nav's height. The bar then sits
+   right under the nav across the whole window, in the nav's see-through cream
+   with the same blur, and slims down to the two names. The slot behind it
+   keeps the tabs' room in the page, so nothing below moves. */
+.gs-switch-bar.is-pinned {
+  position: fixed;
+  top: var(--gs-nav-h, 69px);
+  left: 0;
+  right: 0;
+  z-index: 400;                /* under the nav (500) and its phone menu */
+  background: rgba(243,241,236,0.92);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+  border-bottom: 1px solid var(--border);
+}
+.gs-switch-bar.is-pinned .gs-switch { margin-top: 0; background: none; }
+.gs-switch-bar.is-pinned .gs-tab { padding: 0.4rem 0 0.45rem; }
+.gs-switch-bar.is-pinned .gs-tab-desc { display: none; }
+.gs-switch-bar.is-pinned #gs-tab-system .gs-arrow { top: calc(50% - 0.45rem); }
 .gs-tab {
   position: relative;
   display: grid;

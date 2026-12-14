@@ -114,25 +114,62 @@
     return panel ? panels.indexOf(panel) : -1;
   };
 
-  const barInView = () => {
-    const top = bar.getBoundingClientRect().top;
-    const navH = nav ? nav.offsetHeight : 64;
-    return top >= navH - 2 && top < window.innerHeight - bar.offsetHeight;
+  /* The bar that pins under the nav (see the note in ground-station/index.html).
+     While it is pinned the tabs are out of the page, so every position below
+     is where the tabs would be in the page: the slot's top plus offset. */
+  const slot   = document.querySelector('.gs-switch-slot');
+  const pinBar = document.querySelector('.gs-switch-bar');
+  const navH = () => (nav ? nav.offsetHeight : 64);
+  let offset = 0, pinned = false;
+  const tabsTop = () => (slot ? slot.getBoundingClientRect().top + offset : bar.getBoundingClientRect().top);
+  const pin = () => {
+    if (!slot || !pinBar) return;
+    const h = navH();
+    document.documentElement.style.setProperty('--gs-nav-h', h + 'px');
+    const want = tabsTop() < h;
+    if (want !== pinned) { pinned = want; pinBar.classList.toggle('is-pinned', want); }
   };
-  const gap = () => bar.getBoundingClientRect().top - (nav ? nav.offsetHeight : 64) - 8;
+  // How far the tabs sit below the slot's top, and the room they take up, so
+  // the slot can keep that room while the bar is pinned. Again on resize, when
+  // the fonts arrive and once the page has loaded.
+  const measure = () => {
+    if (!slot || !pinBar) return;
+    pinBar.classList.remove('is-pinned');
+    pinned = false;
+    slot.style.height = '';
+    offset = bar.getBoundingClientRect().top - slot.getBoundingClientRect().top;
+    slot.style.height = slot.offsetHeight + 'px';
+    pin();
+  };
+
+  const barInView = () => {
+    const top = tabsTop();
+    return top >= navH() - 2 && top < window.innerHeight - bar.offsetHeight;
+  };
+  const gap = () => tabsTop() - navH() - 8;
   let realign = 0;
   const scrollToBar = (smooth) => {
     // 'instant', not 'auto': the site's CSS makes 'auto' scroll smoothly
     const go = (sm) => window.scrollTo({ top: Math.max(0, window.scrollY + gap()), behavior: sm && !still.matches ? 'smooth' : 'instant' });
     go(smooth);
     // The nav gets shorter (0.3s) once the page is past the hero, which leaves
-    // the tabs a little low. Line them up again when the scroll is done, unless
-    // the reader has scrolled somewhere else by then.
+    // the tabs a little low. Line them up again once the scroll has ended and
+    // the nav has settled, unless the reader has scrolled somewhere else by
+    // then. (A timer stands in where the scrollend event doesn't exist.)
     clearTimeout(realign);
-    realign = setTimeout(() => {
-      const g = gap();
-      if (Math.abs(g) > 2 && Math.abs(g) < 48) go(true);
-    }, smooth ? 950 : 400);
+    let done = false;
+    const again = () => {
+      if (done) return;
+      done = true;
+      window.removeEventListener('scrollend', again);
+      clearTimeout(realign);
+      realign = setTimeout(() => {
+        const g = gap();
+        if (Math.abs(g) > 2 && Math.abs(g) < 48) go(true);
+      }, 320);
+    };
+    if ('onscrollend' in window) window.addEventListener('scrollend', again);
+    realign = setTimeout(again, smooth ? 1600 : 450);
   };
 
   const show = (i, opts = {}) => {
@@ -157,7 +194,7 @@
     // The tabs sit at the bottom of the first screen, so a switch from there
     // would change almost nothing in sight: bring them up under the nav when
     // they're off screen or low on it, so the new view shows
-    if (changed && (!barInView() || bar.getBoundingClientRect().top > window.innerHeight * 0.35)) scrollToBar(!instant);
+    if (changed && (!barInView() || tabsTop() > window.innerHeight * 0.35)) scrollToBar(!instant);
     // Let anything that waits for scrolling (the reveal fade-ins, the nav)
     // look again now that different content is on screen
     requestAnimationFrame(() => window.dispatchEvent(new Event('scroll')));
@@ -171,6 +208,18 @@
   bar.hidden = false;
   document.querySelectorAll('.gs-next-row').forEach((r) => { r.hidden = false; });
   views.classList.add('is-ready', 'is-instant');
+  measure();
+  let pinQueued = false;
+  window.addEventListener('scroll', () => {
+    if (pinQueued) return;
+    pinQueued = true;
+    requestAnimationFrame(() => { pinQueued = false; pin(); });
+  }, { passive: true });
+  window.addEventListener('resize', measure);
+  window.addEventListener('load', measure, { once: true });
+  if (document.fonts) document.fonts.ready.then(measure);
+  // The nav eases to its shorter height after the page scrolls past 55px
+  if (nav) nav.addEventListener('transitionend', pin);
   const startAt = indexFor(location.hash);
   show(startAt < 0 ? 0 : startAt, { instant: true, keepHash: true });
   if (startAt > 0) {

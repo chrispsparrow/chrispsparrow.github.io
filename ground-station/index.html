@@ -18,7 +18,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Funnel+Sans:wght@400;500;600&family=Space+Grotesk:wght@700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../css/style.css?v=41">
-  <link rel="stylesheet" href="../css/ground-station.css?v=13">
+  <link rel="stylesheet" href="../css/ground-station.css?v=14">
 </head>
 <body class="gs-page gs-nav-hero">
   <!-- A short concept page for the ground station (Manta and Remora). The home
@@ -113,7 +113,13 @@
          view, links to #manta-board, and #electronics in the address, which
          opens the page on that view. The hidden view is inert (out of the
          Tab order). Without JavaScript the tabs stay hidden and both views
-         show one after the other. -->
+         show one after the other.
+         Once the tabs would scroll up under the nav, .gs-switch-bar pins
+         itself right under the nav as a slimmer bar (names only), so the
+         other view is always one click away. .gs-switch-slot keeps the
+         tabs' room in the page while the bar is pinned, so nothing moves. -->
+    <div class="gs-switch-slot">
+    <div class="gs-switch-bar">
     <div class="gs-switch container" role="tablist" aria-label="Page views" hidden>
       <button class="gs-tab" type="button" role="tab" id="gs-tab-system" aria-controls="system" aria-selected="true">
         <svg class="gs-arrow" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M14 8H3M7 4L3 8l4 4"/></svg><span class="gs-tab-name">System</span>
@@ -123,6 +129,8 @@
         <span class="gs-tab-name">Electronics</span><svg class="gs-arrow" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M2 8h11M9 4l4 4-4 4"/></svg>
         <span class="gs-tab-desc">The Manta board</span>
       </button>
+    </div>
+    </div>
     </div>
 
     <div class="gs-views">
@@ -294,6 +302,6 @@
   <script type="module" src="../js/manta.js?v=11"></script>
   <script src="../js/main.js?v=23"></script>
   <script src="../js/fish-logo.js?v=2"></script>
-  <script src="../js/ground-station.js?v=4"></script>
+  <script src="../js/ground-station.js?v=5"></script>
 </body>
 </html>
