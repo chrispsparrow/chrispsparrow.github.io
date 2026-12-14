@@ -3,8 +3,8 @@
    Everything about the Manta ground station that shows on the site and comes
    from JavaScript lives here: the 3D model and its camera, the home page card
    bullets, the ground station page's project overview (text, system diagram
-   and status line), the board section's intro, the board explorer (layers,
-   nets, close-ups and assembly) and the parts list.
+   and status line), the board section's intro, the 3D board's orbit and
+   views, the board explorer (layers and nets) and the parts list.
 
    The page code (js/manta.js for the text, diagram, explorer and parts, and
    js/board-viewers.js for the 3D board) only reads this file. To update the
@@ -35,19 +35,21 @@ export const MANTA = {
   model: {
     /* Color-fixed copy of KiCad's export: docs\website-mock\tools\fix_glb_colors.mjs */
     src: 'assets/manta/manta-board-white.min.glb?v=2',
-    /* Shown until the model loads. A still of the model at the starting
-       camera below, 3:2 like the viewer boxes, transparent background.
-       Re-render it with docs\website-mock\tools\render_poster.mjs whenever
-       the model or the camera changes. */
+    /* Shown until the model loads on the home page card. A still of the
+       model at the starting camera below, 3:2 like the card's box,
+       transparent background. Re-render it with
+       docs\website-mock\tools\render_poster.mjs whenever the model or the
+       camera changes (and the page viewer's with its page mode). */
     poster: 'assets/manta/manta-board-poster.webp?v=4',
     alt: '3D model of the Manta ground station board, a white six-sided board with three radio modules. Drag to spin it around.',
-    /* Starting camera for both Manta viewers. Both boxes are 3:2. The
+    /* Starting camera for the home page card's viewer. Its box is 3:2. The
        camera looks down from 45 degrees, far enough back that the board
        fills 59 to 69% of the box's width through a whole turn of the
        auto-rotate, with room on every side. target moves the point the
        camera looks at down, because the tall headers and shields would
-       otherwise push the board low in the box. RESET in js/main.js returns
-       to these. */
+       otherwise push the board low in the box. "Reset view" in js/main.js
+       returns to these. The ground station page's viewer has its own
+       camera, in page below. */
     camera: {
       orbit: '-32deg 45deg 92%',
       target: 'auto -0.016m auto',
@@ -56,6 +58,66 @@ export const MANTA = {
          distance as the Dogtooth viewer allows (70% and 170% of 105%). */
       minOrbit: 'auto auto 62%',
       maxOrbit: 'auto auto 150%',
+    },
+
+    /* The ground station page's viewer, at the top of the Electronics view.
+       Its box is 4:3, with no frame, on the cream band. Instead of a plain
+       spin it flies an orbit: the camera circles the board and swings down
+       under it and back up, so every side shows, the back included. The
+       buttons under it stop it on a fixed view or start the orbit again, and
+       Bare board fades every part away. js/manta.js runs it. */
+    page: {
+      /* Shown until the model loads: the first frame of the orbit, 4:3.
+         Made with render_poster.mjs in page mode (see poster above). */
+      poster: 'assets/manta/manta-board-page-poster.webp?v=1',
+      fieldOfView: '30deg',
+      /* The camera can go all the way over and under the board. Zoom stays
+         between 60 and 170% of model-viewer's own distance. */
+      minOrbit: 'auto 0deg 60%',
+      maxOrbit: 'auto 180deg 170%',
+      /* The orbit, in degrees and seconds. theta is the turn around the
+         board and phi the angle down from straight above (0 looks straight
+         down on the front, 180 straight up at the back). theta grows by
+         speed every second. phi starts at phiTop, swings to phiBottom and
+         back once every period. radius is the camera's distance as a share
+         of model-viewer's own fit. A 3 to 2 ratio of turns to swings repeats
+         the whole path every 72 seconds. */
+      orbit: { theta: -32, speed: 15, phiTop: 30, phiBottom: 150, period: 36, radius: 105 },
+      /* The point the camera looks at moves down when it looks from above
+         and up when it looks from below (lift in meters, times the cosine of
+         phi), so the board stays in the middle of the box with its tall
+         parts on top. */
+      lift: 0.02,
+      /* The room's light comes from above, so from below the white board
+         looks grey. Between phi from and to the exposure rises from the
+         board's own (MANTA_LOOK in js/board-look.js) to this one, so the
+         back reads as white as the front. */
+      underside: { exposure: 2.2, from: 80, to: 140 },
+      /* The view buttons. The first one is the orbit itself. Each fixed view
+         is a camera position (theta and phi in degrees, radius in %). Its
+         caption shows under the buttons. */
+      viewsLabel: 'View',
+      views: [
+        { id: 'orbit', label: 'Orbit',
+          caption: 'The camera circles the board and swings under it to show the back. Drag to turn it yourself.' },
+        { id: 'top', label: 'Top', camera: { theta: 0, phi: 0, radius: 100 },
+          caption: 'Straight down on the front of the board.' },
+        { id: 'angled', label: 'Angled', camera: { theta: -30, phi: 58, radius: 92 },
+          caption: 'An angle that shows how tall the radios and connectors stand.' },
+        { id: 'back', label: 'Back', camera: { theta: 180, phi: 180, radius: 100 },
+          caption: 'The back, with the Manta art. Every part sits on the front.' },
+      ],
+      /* Shows instead once the board has been dragged, when no view is
+         picked, and at the start when the visitor asks for reduced motion
+         (the orbit never starts by itself then) */
+      freeCaption: 'Drag to turn the board, or pick a view.',
+      partsLabel: 'Parts',
+      parts: { on: 'With parts', off: 'Bare board' },
+      /* The bare board's own materials (KiCad's _pad, _silkscreen,
+         _soldermask and _PCB meshes). Bare board fades every other material
+         out. docs\website-mock\tools\board_materials.py prints this list
+         for a new model. */
+      boardMaterials: ['mat_42', 'mat_43', 'mat_45', 'mat_47'],
     },
   },
 
@@ -120,12 +182,12 @@ export const MANTA = {
     ],
   },
 
-  /* ── Board explorer: one picture, four tabs ─────────────────────────
+  /* ── Board explorer: one picture, two tabs ──────────────────────────
      Every tab shows its pictures in the same 4:3 box on KiCad's own navy
      (#001023, the background of the flat renders), so switching tabs never
      changes the size of the box. fit 'contain' shows the whole picture (the
      flat renders' own background blends into the box), 'cover' fills the
-     box and trims the sides a little (the close-ups).
+     box and trims the sides a little.
 
      Inside a tab, every picture is the same size with the board in the same
      place, so switching views never moves the board. A view lists the
@@ -218,45 +280,6 @@ export const MANTA = {
           { id: 'hl-power', label: 'Power rails', images: { classic: 'hl-power-classic' },
             caption: 'The battery, USB, 5 V, 3.3 V and Remora power nets.',
             alt: 'The Manta board layout with the power nets highlighted.' },
-        ],
-      },
-      {
-        id: 'closeups', label: 'Close-ups',
-        folder: 'assets/manta/board/', widths: [800, 1320], size: [1320, 900], fit: 'cover',
-        variantLabel: 'Colors',
-        variants: [{ id: 'net', label: 'Net colors' }, { id: 'classic', label: 'Classic colors' }],
-        defaultView: 'mcu', defaultVariant: 'net',
-        views: [
-          { id: 'mcu', label: 'Microcontroller', images: { net: 'mcu-net', classic: 'mcu-classic' },
-            caption: 'The 100-pin SAMD51 with its crystal, decoupling capacitors and status LEDs.',
-            alt: 'Close-up of the microcontroller area of the Manta layout, with net names on the traces.' },
-          { id: 'radio', label: 'Radio 1', images: { net: 'radio-net', classic: 'radio-classic' },
-            caption: 'Radio 1, an E22-900M30S LoRa module, with its U.FL antenna connector.',
-            alt: 'Close-up of the Radio 1 module area of the Manta layout.' },
-          { id: 'power', label: 'Regulators', images: { net: 'power-net', classic: 'power-classic' },
-            caption: 'The two TPS62933 buck converters for 5 V and 3.3 V, with their inductors.',
-            alt: 'Close-up of the regulator area of the Manta layout.' },
-          { id: 'usb', label: 'USB-C and charger', images: { net: 'usb-net', classic: 'usb-classic' },
-            caption: 'The USB-C connector, the STUSB4500 PD controller and the BQ25798 charger with its inductor.',
-            alt: 'Close-up of the USB-C connector and battery charger area of the Manta layout.' },
-        ],
-      },
-      {
-        id: 'assembly', label: 'Assembly',
-        folder: 'assets/manta/board/', widths: [800, 1400], size: [1400, 1077], fit: 'contain',
-        variantLabel: 'Parts',
-        variants: [{ id: 'on', label: 'With parts' }, { id: 'off', label: 'Bare board' }],
-        defaultView: 'top', defaultVariant: 'on',
-        views: [
-          { id: 'top', label: 'Top', images: { on: 'assembly-top-on', off: 'assembly-top-off' },
-            caption: 'Straight down on the front of the board.',
-            alt: { on: 'KiCad 3D render of the Manta board from above with all its parts.', off: 'KiCad 3D render of the bare Manta board from above.' } },
-          { id: 'angle', label: 'Angled', images: { on: 'assembly-angle-on', off: 'assembly-angle-off' },
-            caption: 'An angle that shows how tall the radios and connectors stand.',
-            alt: { on: 'KiCad 3D render of the Manta board at an angle with all its parts.', off: 'KiCad 3D render of the bare Manta board at an angle.' } },
-          { id: 'back', label: 'Back', images: { on: 'assembly-back-on', off: 'assembly-back-off' },
-            caption: 'The back, with the Manta art. Every part is on the front, so only the through-hole pins change.',
-            alt: { on: 'KiCad 3D render of the back of the Manta board, showing the through-hole pins.', off: 'KiCad 3D render of the back of the bare Manta board with its silkscreen art.' } },
         ],
       },
     ],

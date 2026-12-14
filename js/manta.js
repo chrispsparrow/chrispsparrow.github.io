@@ -8,10 +8,12 @@
      card-bullets       home page card list
      project-heading, project-text, system, status   the project overview
      board-title, board-subtitle, board-overview      the board section intro
-     explorer           the tabbed board explorer (layers, nets, close-ups, assembly)
+     board-3d           the ground station page's 3D board: its orbit, view
+                        buttons, parts switch and caption
+     explorer           the tabbed board explorer (layers and nets)
      parts              the grouped parts list
    ============================================================ */
-import { MANTA, siteUrl } from './manta-data.js?v=11';
+import { MANTA, siteUrl } from './manta-data.js?v=12';
 
 const REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -103,8 +105,218 @@ spots('system').forEach((fig) => {
     link('mantaRemora', 'manta', 'remora'), node('remora')));
 });
 
+/* ── 3D board (ground station page) ─────────────────────────────
+   The Electronics view's viewer flies an orbit instead of a plain spin: the
+   camera circles the board and swings down under it and back up, so every
+   side shows, the back included. The buttons under it stop it on a fixed
+   view (Top, Angled, Back) or start the orbit again from wherever the board
+   is, and a switch fades every part away (Bare board). Dragging the board
+   stops the orbit where it is. The orbit only runs while the board is on
+   screen and the tab is showing, and never starts by itself when the
+   visitor asks for reduced motion. The orbit, views, captions and the
+   board's own materials all come from MANTA.model.page. The model, its
+   lighting and the zoom limits are set in js/board-viewers.js. */
+function build3d(fig, cfg) {
+  const mv = fig.querySelector('model-viewer');
+  if (!mv) return;
+  const o = cfg.orbit;
+  const DEG = Math.PI / 180;
+  const mid = (o.phiTop + o.phiBottom) / 2;
+  const amp = (o.phiBottom - o.phiTop) / 2;
+  const phiAt = (t) => mid - amp * Math.cos((2 * Math.PI * t) / o.period);
+  /* Point the camera: an orbit in degrees and %, and the look-at point lifted
+     for that angle (see lift in the data file) */
+  const aim = (theta, phi, radius) => {
+    mv.setAttribute('camera-orbit', `${theta.toFixed(2)}deg ${phi.toFixed(2)}deg ${radius}%`);
+    mv.setAttribute('camera-target', `auto ${(-cfg.lift * Math.cos(phi * DEG)).toFixed(4)}m auto`);
+  };
+  mv.setAttribute('field-of-view', cfg.fieldOfView);
+  aim(o.theta, o.phiTop, o.radius);          // the poster shows this same first frame
+
+  /* Buttons and caption, under the box */
+  const viewBtns = new Map();
+  const viewRow = el('div', { class: 'gs-seg', role: 'group', 'aria-label': cfg.viewsLabel });
+  cfg.views.forEach((v) => {
+    const b = el('button', { type: 'button', class: 'gs-seg-btn', 'aria-pressed': 'false', text: v.label });
+    b.addEventListener('click', () => pick(v.id));
+    viewBtns.set(v.id, b);
+    viewRow.append(b);
+  });
+  const partBtns = { on: null, off: null };
+  const partRow = el('div', { class: 'gs-seg', role: 'group', 'aria-label': cfg.partsLabel });
+  ['on', 'off'].forEach((k) => {
+    const b = el('button', { type: 'button', class: 'gs-seg-btn', 'aria-pressed': 'false', text: cfg.parts[k] });
+    b.addEventListener('click', () => setParts(k === 'on'));
+    partBtns[k] = b;
+    partRow.append(b);
+  });
+  const caption = el('figcaption', { class: 'm3d-caption', 'aria-live': 'polite' });
+  fig.append(el('div', { class: 'm3d-controls' }, viewRow, partRow), caption);
+
+  /* mode: 'orbit', a fixed view's id, or 'free' (dragged, nothing picked) */
+  let mode = REDUCED ? 'free' : 'orbit';
+  let t = 0, theta = o.theta, raf = 0, last = 0;
+  let loaded = false, onScreen = false, held = false;
+  const running = () => mode === 'orbit' && loaded && onScreen && !held && !document.hidden;
+
+  function refresh() {
+    viewBtns.forEach((b, id) => b.setAttribute('aria-pressed', String(id === mode)));
+    partBtns.on.setAttribute('aria-pressed', String(partsOn));
+    partBtns.off.setAttribute('aria-pressed', String(!partsOn));
+    const v = cfg.views.find((x) => x.id === mode);
+    caption.textContent = v ? v.caption : cfg.freeCaption;
+  }
+
+  function tick(now) {
+    raf = 0;
+    if (!running()) return;
+    const dt = last ? Math.min(0.1, (now - last) / 1000) : 0;
+    last = now;
+    t += dt;
+    theta += o.speed * dt;
+    aim(theta, phiAt(t), o.radius);
+    raf = requestAnimationFrame(tick);
+  }
+  /* Start or stop the loop to match the state */
+  function update() {
+    if (running()) {
+      if (!raf) { last = 0; raf = requestAnimationFrame(tick); }
+    } else if (raf) {
+      cancelAnimationFrame(raf);
+      raf = 0;
+    }
+  }
+
+  function pick(id) {
+    const v = cfg.views.find((x) => x.id === id);
+    mv.setAttribute('field-of-view', cfg.fieldOfView);
+    if (!v.camera) {
+      /* The orbit picks up where the board is: the same turn, and the moment
+         of the swing at the same height, on its way down */
+      if (loaded) {
+        const c = mv.getCameraOrbit();
+        const phi = Math.min(o.phiBottom, Math.max(o.phiTop, c.phi / DEG));
+        theta = c.theta / DEG;
+        t = (o.period / (2 * Math.PI)) * Math.acos(Math.min(1, Math.max(-1, (mid - phi) / amp)));
+      }
+      mode = 'orbit';
+    } else {
+      mode = id;
+      aim(v.camera.theta, v.camera.phi, v.camera.radius);
+      if (REDUCED && loaded) mv.jumpCameraToGoal();
+    }
+    update();
+    refresh();
+  }
+
+  /* A drag, a pinch or the arrow keys stop the orbit where it is. While a
+     finger or the mouse is down the loop waits, so it never fights the drag.
+     The choice waits for the pointer to come up: a pointer that moved more
+     than 4px was a drag, and a tap lets the orbit carry on. On a phone a
+     swipe up or down scrolls the page instead (touch-action pan-y), and the
+     browser cancels the pointer, so that never stops it either.
+     model-viewer calls even a plain click a move of the camera, so its own
+     camera-change only counts for the keyboard. */
+  let downAt = null, dragged = false, keyAt = -1e9;
+  const stop = () => {
+    if (mode !== 'free') { mode = 'free'; refresh(); }
+    update();
+  };
+  mv.addEventListener('pointerdown', (e) => {
+    held = true;
+    dragged = false;
+    downAt = [e.clientX, e.clientY];
+    update();
+  });
+  window.addEventListener('pointermove', (e) => {
+    if (held && downAt && Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 4) dragged = true;
+  });
+  window.addEventListener('pointerup', () => {
+    if (!held) return;
+    held = false;
+    if (dragged) stop(); else update();
+  });
+  window.addEventListener('pointercancel', () => {
+    if (!held) return;
+    held = false;
+    dragged = false;
+    update();
+  });
+  mv.addEventListener('keydown', (e) => { if (/^(Arrow|Page)/.test(e.key)) keyAt = performance.now(); });
+  mv.addEventListener('camera-change', (e) => {
+    light();
+    if (e.detail && e.detail.source === 'user-interaction' && !held && performance.now() - keyAt < 500) stop();
+  });
+
+  /* Brighter from below (see underside in the data file) */
+  let baseExposure = null;
+  function light() {
+    if (baseExposure == null) return;
+    const u = cfg.underside;
+    const k = Math.min(1, Math.max(0, (mv.getCameraOrbit().phi / DEG - u.from) / (u.to - u.from)));
+    const e = baseExposure + (u.exposure - baseExposure) * k * k * (3 - 2 * k);
+    mv.setAttribute('exposure', e.toFixed(3));
+  }
+
+  /* Bare board: every material that isn't the board's own fades out. Each
+     one is switched to blending only while it fades or is hidden, and gets
+     its own settings back once it is fully showing again. */
+  const BOARD = new Set(cfg.boardMaterials);
+  const saved = new Map();
+  let partsOn = true, alpha = 1, fadeRaf = 0;
+  const partMats = () => (mv.model ? mv.model.materials.filter((m) => !BOARD.has(m.name)) : []);
+  function paint(a) {
+    alpha = a;
+    for (const m of partMats()) {
+      if (!saved.has(m)) saved.set(m, { mode: m.getAlphaMode(), color: [...m.pbrMetallicRoughness.baseColorFactor] });
+      const s = saved.get(m);
+      if (a >= 1) {
+        m.setAlphaMode(s.mode);
+        m.pbrMetallicRoughness.setBaseColorFactor(s.color);
+      } else {
+        if (m.getAlphaMode() !== 'BLEND') m.setAlphaMode('BLEND');
+        m.pbrMetallicRoughness.setBaseColorFactor([s.color[0], s.color[1], s.color[2], s.color[3] * a]);
+      }
+    }
+  }
+  function setParts(on) {
+    partsOn = on;
+    refresh();
+    if (!loaded) return;                     // applied when the model loads
+    cancelAnimationFrame(fadeRaf);
+    const to = on ? 1 : 0;
+    if (REDUCED) { paint(to); return; }
+    const from = alpha, start = performance.now(), dur = 350;
+    const step = (now) => {
+      const k = Math.min(1, (now - start) / dur);
+      paint(from + (to - from) * k);
+      if (k < 1) fadeRaf = requestAnimationFrame(step);
+    };
+    fadeRaf = requestAnimationFrame(step);
+  }
+
+  mv.addEventListener('load', () => {
+    loaded = true;
+    baseExposure = parseFloat(mv.getAttribute('exposure')) || 1;
+    if (!partsOn) paint(0);
+    light();
+    update();
+  });
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver((entries) => {
+      onScreen = entries[entries.length - 1].isIntersecting;
+      update();
+    }).observe(mv);
+  } else {
+    onScreen = true;
+  }
+  document.addEventListener('visibilitychange', update);
+  refresh();
+}
+spots('board-3d').forEach((fig) => build3d(fig, MANTA.model.page));
+
 /* ── Board explorer ───────────────────────────────────────────
-   Tabs along the top (Layers, Nets, Close-ups, Assembly), then one picture box
+   Tabs along the top (Layers, Nets), then one picture box
    with the controls beside it (under it on narrow screens): the views of the
    current tab, its variant switch (colors, or with and without parts) and a
    one-line caption. A tab with nothing to switch has no variant switch.

@@ -18,7 +18,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Funnel+Sans:wght@400;500;600&family=Space+Grotesk:wght@700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../css/style.css?v=41">
-  <link rel="stylesheet" href="../css/ground-station.css?v=14">
+  <link rel="stylesheet" href="../css/ground-station.css?v=15">
 </head>
 <body class="gs-page gs-nav-hero">
   <!-- A short concept page for the ground station (Manta and Remora). The home
@@ -198,34 +198,32 @@
 
     <div class="gs-panel gs-panel--electronics" id="electronics" role="tabpanel" aria-labelledby="gs-tab-electronics">
 
-    <!-- 5. The Manta board (the Electronics view): the deep dive, as one full-width navy band (the
-         same navy as the Dogtooth panel on the home page). Board pictures sit
-         on navy and drawings sit on the cream page, everywhere on this page.
-         Everything here comes from js/manta-data.js and is filled in by
-         js/manta.js. The headings written here are only a fallback.
-           a. intro beside the 3D board (the same viewer as the home page card)
+    <!-- 5. The Manta board (the Electronics view): the deep dive, as one
+         full-width band in a slightly darker cream than the page. The 3D
+         board sits on it with no box, like the home page card. The flat
+         KiCad pictures keep their own navy boxes. Everything here comes from
+         js/manta-data.js and is filled in by js/manta.js. The headings
+         written here are only a fallback.
+           a. the 3D board beside the intro. It flies an orbit, and the
+              buttons under it (added by js/manta.js) stop it on a fixed view
+              or hide the parts.
            b. the board explorer: one picture box with tabs
-           c. the parts list, with the board-level wiring in its intro -->
+           c. the parts list -->
     <section class="gs-board" id="manta-board" aria-labelledby="gs-board-title">
       <div class="container">
         <div class="gs-board-top gs-row reveal">
-          <div class="gs-board-viewer">
-            <div class="card-frame card-viewer card-viewer--navy">
-              <span class="hero-corner tl" aria-hidden="true"></span>
-              <span class="hero-corner tr" aria-hidden="true"></span>
-              <span class="hero-corner bl" aria-hidden="true"></span>
-              <span class="hero-corner br" aria-hidden="true"></span>
-              <!-- Starting camera, zoom limits, model, poster and alt text
-                   come from js/manta-data.js (js/board-viewers.js) -->
+          <figure class="gs-board-viewer" data-manta="board-3d">
+            <div class="card-frame card-viewer card-viewer--bare">
+              <!-- Zoom limits, model, poster and alt text come from
+                   js/manta-data.js (js/board-viewers.js). js/manta.js moves
+                   the camera (MANTA.model.page). -->
               <model-viewer
                 class="board-viewer"
                 data-board="manta"
+                data-camera="page"
                 alt="3D model of the Manta ground station board. Drag to spin it around."
                 camera-controls
                 touch-action="pan-y"
-                auto-rotate
-                auto-rotate-delay="3000"
-                rotation-per-second="16deg"
                 interaction-prompt="none"
                 min-field-of-view="20deg"
                 max-field-of-view="45deg"
@@ -236,11 +234,9 @@
                 <div class="av-progress" slot="progress-bar" aria-hidden="true">
                   <div class="av-progress-fill"></div>
                 </div>
-                <span class="av-hint mono" aria-hidden="true">DRAG TO ROTATE</span>
-                <button class="av-reset mono" type="button" aria-label="Reset the 3D view">RESET</button>
               </model-viewer>
             </div>
-          </div>
+          </figure>
           <div class="gs-board-text">
             <h2 class="gs-h2" id="gs-board-title" data-manta="board-title">The Manta board</h2>
             <p class="gs-part-sub" data-manta="board-subtitle"></p>
@@ -298,10 +294,10 @@
   </footer>
 
   <!-- The 3D board, and everything Manta that comes from js/manta-data.js -->
-  <script type="module" src="../js/board-viewers.js?v=11"></script>
-  <script type="module" src="../js/manta.js?v=11"></script>
+  <script type="module" src="../js/board-viewers.js?v=12"></script>
+  <script type="module" src="../js/manta.js?v=12"></script>
   <script src="../js/main.js?v=23"></script>
   <script src="../js/fish-logo.js?v=2"></script>
-  <script src="../js/ground-station.js?v=5"></script>
+  <script src="../js/ground-station.js?v=6"></script>
 </body>
 </html>

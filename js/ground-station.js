@@ -271,7 +271,7 @@
   });
 
   /* Sideways swipe on a touch screen */
-  const NO_SWIPE = 'model-viewer, .ex, input, textarea, select';
+  const NO_SWIPE = 'model-viewer, .gs-board-viewer, .ex, input, textarea, select';
   let sx = 0, sy = 0, st = 0, tracking = false;
   const scrollsSideways = (el) => {
     for (let n = el; n && n !== views; n = n.parentElement) {

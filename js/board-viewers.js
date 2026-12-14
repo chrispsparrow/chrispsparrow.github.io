@@ -6,20 +6,29 @@
      data-board="manta"     the Manta ground station board: model, poster, alt
                             text and starting camera from js/manta-data.js,
                             lighting from MANTA_LOOK
+       with data-camera="page"   the ground station page's viewer: its own
+                            poster, field of view and zoom limits
+                            (MANTA.model.page). js/manta.js moves its camera.
    The drag hint, RESET button, progress bar and wheel handling for every viewer
    are in js/main.js (AVIONICS 3D VIEWER). RESET goes back to the camera set
    here, because js/main.js reads it again when the model loads. No third-party
    CDN at runtime. */
 import './vendor/model-viewer-4.3.1.min.js';
 import { applyLookToModelViewer, MANTA_LOOK } from './board-look.js?v=2';
-import { MANTA, siteUrl } from './manta-data.js?v=11';
+import { MANTA, siteUrl } from './manta-data.js?v=12';
 
 await customElements.whenDefined('model-viewer');
 const MV = customElements.get('model-viewer');
 MV.meshoptDecoderLocation = new URL('./vendor/meshopt_decoder.js', import.meta.url).href;
 
 for (const mv of document.querySelectorAll('model-viewer[data-board]')) {
-  if (mv.dataset.board === 'manta') {
+  if (mv.dataset.board === 'manta' && mv.dataset.camera === 'page') {
+    const page = MANTA.model.page;
+    mv.setAttribute('field-of-view', page.fieldOfView);
+    mv.setAttribute('min-camera-orbit', page.minOrbit);
+    mv.setAttribute('max-camera-orbit', page.maxOrbit);
+    mv.setAttribute('poster', siteUrl(page.poster));
+  } else if (mv.dataset.board === 'manta') {
     const cam = MANTA.model.camera;
     mv.setAttribute('camera-orbit', cam.orbit);
     mv.setAttribute('camera-target', cam.target);
@@ -27,6 +36,8 @@ for (const mv of document.querySelectorAll('model-viewer[data-board]')) {
     mv.setAttribute('min-camera-orbit', cam.minOrbit);
     mv.setAttribute('max-camera-orbit', cam.maxOrbit);
     mv.setAttribute('poster', siteUrl(MANTA.model.poster));
+  }
+  if (mv.dataset.board === 'manta') {
     mv.setAttribute('alt', MANTA.model.alt);
     // model-viewer's own pan target is a hidden 8px dot in the middle of the
     // viewer that still catches the pointer, so a drag that starts dead center
