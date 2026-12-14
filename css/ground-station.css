@@ -617,7 +617,10 @@ html { scroll-padding-top: calc(var(--gs-nav-h, 69px) + 3.75rem); }
   overflow: hidden;
 }
 /* Two pictures stacked. The new one fades in over the old one only after it
-   has loaded, so the box never goes blank. */
+   has loaded, so the box never goes blank, and the old one stays fully shown
+   under it until the fade is over (.is-prev), so the box never dims halfway.
+   0.55s of each one-second step is the fade, so the views flow into each
+   other instead of snapping. */
 .lay-img {
   position: absolute;
   inset: 0;
@@ -625,9 +628,10 @@ html { scroll-padding-top: calc(var(--gs-nav-h, 69px) + 3.75rem); }
   height: 100%;
   object-fit: contain;
   opacity: 0;
-  transition: opacity 0.28s ease;
+  transition: opacity 0.55s ease-in-out;
 }
-.lay-img.is-on { opacity: 1; z-index: 1; }
+.lay-img.is-on { opacity: 1; z-index: 2; }
+.lay-img.is-prev { opacity: 1; z-index: 1; transition: none; }
 @media (prefers-reduced-motion: reduce) { .lay-img { transition: none; } }
 
 /* Pause or Play, in the picture's top right corner, light on the navy */
@@ -681,7 +685,7 @@ html { scroll-padding-top: calc(var(--gs-nav-h, 69px) + 3.75rem); }
   padding: 0.4rem 0.7rem;
   min-height: 36px;
   cursor: pointer;
-  transition: background 0.2s, border-color 0.2s, color 0.2s;
+  transition: background 0.35s ease, border-color 0.35s ease, color 0.35s ease;
 }
 .lay-chip[aria-pressed="true"] { background: var(--text); border-color: var(--text); color: var(--bg); }
 .lay-chip:focus-visible { outline: 2px solid var(--gs-accent-text); outline-offset: 2px; }
@@ -694,6 +698,10 @@ html { scroll-padding-top: calc(var(--gs-nav-h, 69px) + 3.75rem); }
 .lay-cap > * { grid-area: 1 / 1; }
 .lay-cap p { font-size: 0.92rem; line-height: 1.55; color: var(--text-muted); }
 .lay-cap .lay-cap-size { visibility: hidden; }
+/* A new caption fades out the old one and fades in */
+.lay-cap-text { transition: opacity 0.3s ease; }
+.lay-cap-text.is-out { opacity: 0; transition-duration: 0.18s; }
+@media (prefers-reduced-motion: reduce) { .lay-cap-text, .lay-chip { transition: none; } }
 
 /* c. Parts list: the two groups in the same two columns as the rest */
 .parts {

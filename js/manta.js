@@ -14,7 +14,7 @@
                         each stepping through its views
      parts              the grouped parts list
    ============================================================ */
-import { MANTA, siteUrl } from './manta-data.js?v=15';
+import { MANTA, siteUrl } from './manta-data.js?v=16';
 
 const REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -332,8 +332,10 @@ spots('board-3d').forEach((fig) => build3d(fig, MANTA.model.page));
    keyboard is on one of its view or color buttons, so a picture and its
    caption can be read. Pressing Play clears that wait, so Play always
    starts it at once. Under reduced motion nothing starts by itself. A new
-   picture loads into the hidden one of two stacked <img>s and fades in once
-   it is decoded, so the box never goes blank and nothing moves.
+   picture loads into the hidden one of two stacked <img>s and fades in over
+   the old one once it is decoded, while the old one stays fully shown under
+   it, so the box never goes blank or dims and nothing moves. The caption
+   fades out and in with it.
 
    The caption area holds every caption the box can show, invisible, in the
    same spot, so it is always as tall as the longest one and the page below
@@ -361,6 +363,8 @@ function buildLayout(root, cfg) {
     let cycling = !REDUCED;
     let onScreen = false, ready = false, loadedKey = '', seq = 0;
     let hovered = false, keyed = false, quietUntil = 0;
+    let prevTimer = 0, capTimer = 0;
+    const FADE_MS = 550;      // .lay-img's fade in css/ground-station.css
 
     const fileUrl = (key, w) => siteUrl(`${box.folder}${key}-${w}.webp${box.versions?.[key] ? `?v=${box.versions[key]}` : ''}`);
     const srcset = (key) => box.widths.map((w) => `${fileUrl(key, w)} ${w}w`).join(', ');
@@ -449,10 +453,24 @@ function buildLayout(root, cfg) {
       const view = findView(viewId);
       viewBtns.forEach((b, id) => b.setAttribute('aria-pressed', String(id === viewId)));
       colorBtns.forEach((b, id) => b.setAttribute('aria-pressed', String(id === wanted)));
-      caption.replaceChildren(...keepNames(captionOf(view)));
+      setCaption(captionOf(view));
       caption.setAttribute('aria-live', cycling ? 'off' : 'polite');
       toggleText.textContent = cycling ? cfg.pause : cfg.play;
       toggle.classList.toggle('is-paused', !cycling);
+    }
+
+    /* A new caption fades the old one out, then fades in (CSS .is-out) */
+    function setCaption(text) {
+      if (caption.dataset.text === text) return;
+      const first = caption.dataset.text == null;
+      caption.dataset.text = text;
+      clearTimeout(capTimer);
+      if (first || REDUCED) { caption.classList.remove('is-out'); caption.replaceChildren(...keepNames(text)); return; }
+      caption.classList.add('is-out');
+      capTimer = setTimeout(() => {
+        caption.replaceChildren(...keepNames(caption.dataset.text));
+        caption.classList.remove('is-out');
+      }, 180);
     }
 
     async function show(id) {
@@ -464,6 +482,9 @@ function buildLayout(root, cfg) {
       const cur = imgs.find((i) => i.classList.contains('is-on')) || imgs[1];
       const next = imgs.find((i) => i !== cur);
       if (cur.dataset.key === key) { cur.alt = view.alt; return; }
+      // Only after a quick run of clicks is the hidden picture still held
+      // under the one fading in. Let it go before it gets the new picture.
+      if (next.classList.contains('is-prev')) { clearTimeout(prevTimer); next.classList.remove('is-prev'); }
       stage.setAttribute('aria-busy', 'true');
       next.dataset.key = key;
       next.sizes = SIZES;
@@ -472,11 +493,20 @@ function buildLayout(root, cfg) {
       next.alt = view.alt;
       try { await next.decode(); } catch (e) { /* show it anyway */ }
       if (token !== seq) return;      // a newer step or click won
+      // The old picture stays fully shown under the new one while it fades
+      // in from nothing, and is let go once the fade is over
+      clearTimeout(prevTimer);
+      next.style.transition = 'none';
+      next.classList.remove('is-on', 'is-prev');
+      void next.offsetWidth;          // start the fade from opacity 0
+      next.style.transition = '';
+      cur.classList.add('is-prev');
+      cur.classList.remove('is-on');
       next.classList.add('is-on');
       next.removeAttribute('aria-hidden');
-      cur.classList.remove('is-on');
       cur.setAttribute('aria-hidden', 'true');
       cur.alt = '';
+      prevTimer = setTimeout(() => cur.classList.remove('is-prev'), REDUCED ? 0 : FADE_MS + 50);
       stage.setAttribute('aria-busy', 'false');
     }
 
