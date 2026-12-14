@@ -86,6 +86,13 @@ export const MANTA = {
          of model-viewer's own fit. A 3 to 2 ratio of turns to swings repeats
          the whole path every 72 seconds. */
       orbit: { theta: -32, speed: 15, phiTop: 30, phiBottom: 150, period: 36, radius: 105 },
+      /* Once the orbit has stopped (a view picked, a drag, a zoom, a key),
+         it starts again by itself this many seconds after the last click,
+         drag, zoom or key on the board or its buttons, from wherever the
+         board is. Coming back to the Electronics view from System starts it
+         at once. Never under reduced motion. The orbit's caption says the
+         same number. */
+      resumeAfter: 10,
       /* The point the camera looks at moves down when it looks from above
          and up when it looks from below (lift in meters, times the cosine of
          phi), so the board stays in the middle of the box with its tall
@@ -97,7 +104,7 @@ export const MANTA = {
          back reads as white as the front. */
       underside: { exposure: 2.2, from: 80, to: 140 },
       /* The view buttons. The first one is the orbit itself, and picking
-         it again while it runs stops it where it is. Each fixed view is a
+         it again while it runs stops it where it is (until resumeAfter). Each fixed view is a
          camera position (theta and phi in degrees, radius in %). Top looks
          straight down like KiCad's top render, so the radio shields show
          as flat white there, the same as in that render. Its caption shows
@@ -105,7 +112,7 @@ export const MANTA = {
       viewsLabel: 'View',
       views: [
         { id: 'orbit', label: 'Orbit',
-          caption: 'The camera circles the board and swings under it to show the back. Pick Orbit again or drag the board to stop it.' },
+          caption: 'The camera circles the board and swings under it to show the back. Drag the board or pick a view to stop it. It starts again by itself after 10 seconds.' },
         { id: 'top', label: 'Top', camera: { theta: 0, phi: 0, radius: 100 },
           caption: 'Straight down on the front of the board.' },
         { id: 'angled', label: 'Angled', camera: { theta: -30, phi: 58, radius: 92 },

@@ -14,7 +14,7 @@
                         each stepping through its views
      parts              the grouped parts list
    ============================================================ */
-import { MANTA, siteUrl } from './manta-data.js?v=16';
+import { MANTA, siteUrl } from './manta-data.js?v=17';
 
 const REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -112,9 +112,11 @@ spots('system').forEach((fig) => {
    side shows, the back included. The buttons under it stop it on a fixed
    view (Top, Angled, Back) or start the orbit again from wherever the board
    is, and a switch fades every part away (Bare board). Dragging the board
-   stops the orbit where it is. The orbit only runs while the board is on
-   screen and the tab is showing, and never starts by itself when the
-   visitor asks for reduced motion. The orbit, views, captions and the
+   stops the orbit where it is. Once stopped, it starts again by itself 10
+   seconds (resumeAfter) after the last click, drag or key, and at once when
+   the visitor comes back to Electronics from System. The orbit only runs
+   while the board is on screen and the tab is showing, and never starts by
+   itself when the visitor asks for reduced motion. The orbit, views, captions and the
    board's own materials all come from MANTA.model.page. The model, its
    lighting and the zoom limits are set in js/board-viewers.js. */
 function build3d(fig, cfg) {
@@ -188,29 +190,53 @@ function build3d(fig, cfg) {
     }
   }
 
+  /* The orbit picks up where the board is: the same turn, and the moment of
+     the swing at the same height, on its way down. The distance and the
+     look-at point glide back to the orbit's own. */
+  function resume() {
+    if (loaded) {
+      const c = mv.getCameraOrbit();
+      const phi = Math.min(o.phiBottom, Math.max(o.phiTop, c.phi / DEG));
+      theta = c.theta / DEG;
+      t = (o.period / (2 * Math.PI)) * Math.acos(Math.min(1, Math.max(-1, (mid - phi) / amp)));
+    }
+    mv.setAttribute('field-of-view', cfg.fieldOfView);
+    mode = 'orbit';
+    wake();
+    update();
+    refresh();
+  }
+
   function pick(id) {
     const v = cfg.views.find((x) => x.id === id);
+    if (!v.camera && mode !== 'orbit') { resume(); return; }
     mv.setAttribute('field-of-view', cfg.fieldOfView);
-    if (!v.camera && mode === 'orbit') {
+    if (!v.camera) {
       /* Orbit again while it runs: stop where it is */
       mode = 'free';
-    } else if (!v.camera) {
-      /* The orbit picks up where the board is: the same turn, and the moment
-         of the swing at the same height, on its way down */
-      if (loaded) {
-        const c = mv.getCameraOrbit();
-        const phi = Math.min(o.phiBottom, Math.max(o.phiTop, c.phi / DEG));
-        theta = c.theta / DEG;
-        t = (o.period / (2 * Math.PI)) * Math.acos(Math.min(1, Math.max(-1, (mid - phi) / amp)));
-      }
-      mode = 'orbit';
     } else {
       mode = id;
       aim(v.camera.theta, v.camera.phi, v.camera.radius);
       if (REDUCED && loaded) mv.jumpCameraToGoal();
     }
+    wake();
     update();
     refresh();
+  }
+
+  /* Starts again by itself: resumeAfter seconds after the last click, drag,
+     zoom or key, a stopped board goes back to its orbit. wake() restarts the
+     wait. While a finger or the mouse is still down it waits for it. */
+  let idleTimer = 0;
+  function wake() {
+    clearTimeout(idleTimer);
+    idleTimer = 0;
+    if (REDUCED || mode === 'orbit') return;
+    idleTimer = setTimeout(() => {
+      idleTimer = 0;
+      if (held) wake();
+      else if (mode !== 'orbit') resume();
+    }, cfg.resumeAfter * 1000);
   }
 
   /* A drag, a pinch or the arrow keys stop the orbit where it is. While a
@@ -224,6 +250,7 @@ function build3d(fig, cfg) {
   let downAt = null, dragged = false, keyAt = -1e9;
   const stop = () => {
     if (mode !== 'free') { mode = 'free'; refresh(); }
+    wake();
     update();
   };
   mv.addEventListener('pointerdown', (e) => {
@@ -238,7 +265,7 @@ function build3d(fig, cfg) {
   window.addEventListener('pointerup', () => {
     if (!held) return;
     held = false;
-    if (dragged) stop(); else update();
+    if (dragged) stop(); else { wake(); update(); }
   });
   window.addEventListener('pointercancel', () => {
     if (!held) return;
@@ -246,7 +273,10 @@ function build3d(fig, cfg) {
     dragged = false;
     update();
   });
-  mv.addEventListener('keydown', (e) => { if (/^(Arrow|Page)/.test(e.key)) keyAt = performance.now(); });
+  mv.addEventListener('keydown', (e) => {
+    if (/^(Arrow|Page)/.test(e.key)) keyAt = performance.now();
+    wake();
+  });
   mv.addEventListener('camera-change', (e) => {
     light();
     if (e.detail && e.detail.source === 'user-interaction' && !held && performance.now() - keyAt < 500) stop();
@@ -285,6 +315,7 @@ function build3d(fig, cfg) {
   }
   function setParts(on) {
     partsOn = on;
+    wake();
     refresh();
     if (!loaded) return;                     // applied when the model loads
     cancelAnimationFrame(fadeRaf);
@@ -315,6 +346,17 @@ function build3d(fig, cfg) {
     onScreen = true;
   }
   document.addEventListener('visibilitychange', update);
+
+  /* Back to Electronics from System: the orbit starts again at once */
+  const panel = fig.closest('.gs-panel');
+  if (panel && 'MutationObserver' in window) {
+    let active = panel.classList.contains('is-active');
+    new MutationObserver(() => {
+      const now = panel.classList.contains('is-active');
+      if (now && !active && !REDUCED && mode !== 'orbit') resume();
+      active = now;
+    }).observe(panel, { attributes: true, attributeFilter: ['class'] });
+  }
   refresh();
 }
 spots('board-3d').forEach((fig) => build3d(fig, MANTA.model.page));
