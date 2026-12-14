@@ -225,6 +225,9 @@
 /* When the browser scrolls to something (a Tab to it, say), leave room for
    the nav and the pinned bar, not just the nav (style.css has 6rem) */
 html { scroll-padding-top: calc(var(--gs-nav-h, 69px) + 3.75rem); }
+/* A sideways two-finger swipe switches the views on this page (and turns
+   the 3D board), so the browser mustn't take it as Back or Forward */
+html { overscroll-behavior-x: none; }
 /* Pinned: once the tabs would scroll up under the nav, js/ground-station.js
    adds .is-pinned and sets --gs-nav-h to the nav's height. The bar then sits
    right under the nav across the whole window, in the nav's see-through cream

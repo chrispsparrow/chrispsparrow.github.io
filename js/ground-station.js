@@ -87,6 +87,8 @@
      - a sideways swipe on a touch screen (a clear sideways flick, not a
        scroll), except on the 3D board, where a drag turns the board, and on
        the layout pictures
+     - a sideways two-finger swipe on a trackpad (one switch for each swipe),
+       except on the 3D board, where it turns the board
      - #electronics or #manta-board in the address opens the page on
        Electronics without the slide
    After a switch, if the tabs are off screen or in the lower part of it
@@ -294,4 +296,28 @@
     else if (dx > 0 && at > 0) show(at - 1);
   }, { passive: true });
   views.addEventListener('touchcancel', () => { tracking = false; }, { passive: true });
+
+  /* Sideways two-finger swipe on a trackpad. The browser sends it as the
+     wheel with a sideways deltaX. A swipe is a run of events with no gap
+     longer than GAP_MS. It switches once, when it has gone SWIPE_PX sideways
+     and twice as far sideways as up or down, and the rest of it (with the
+     glide after the fingers lift) does nothing. A Ctrl pinch is a zoom, and
+     the 3D board turns under a swipe (js/manta.js). The page has
+     overscroll-behavior-x: none, so the browser doesn't take the swipe as
+     Back or Forward. */
+  const GAP_MS = 250, SWIPE_PX = 90;
+  let wx = 0, wy = 0, wAt = -1e9, used = false;
+  views.addEventListener('wheel', (e) => {
+    const now = performance.now();
+    if (now - wAt > GAP_MS) { wx = 0; wy = 0; used = false; }
+    wAt = now;
+    if (used || e.ctrlKey || e.target.closest('model-viewer, .gs-board-viewer, input, textarea, select') || scrollsSideways(e.target)) return;
+    const k = e.deltaMode === 1 ? 18 : 1;
+    wx += e.deltaX * k;
+    wy += e.deltaY * k;
+    if (Math.abs(wx) < SWIPE_PX || Math.abs(wx) < 2 * Math.abs(wy)) return;
+    used = true;
+    if (wx > 0 && at < panels.length - 1) show(at + 1);
+    else if (wx < 0 && at > 0) show(at - 1);
+  }, { passive: true });
 })();

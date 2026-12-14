@@ -14,7 +14,7 @@
                         each stepping through its views
      parts              the grouped parts list
    ============================================================ */
-import { MANTA, siteUrl } from './manta-data.js?v=18';
+import { MANTA, siteUrl } from './manta-data.js?v=19';
 
 const REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -111,9 +111,10 @@ spots('system').forEach((fig) => {
    camera circles the board and swings down under it and back up, so every
    side shows, the back included. The buttons under it stop it on a fixed
    view (Top, Angled, Back) or start the orbit again from wherever the board
-   is, and a switch fades every part away (Bare board). Dragging the board
-   stops the orbit where it is. Once stopped, it starts again by itself 10
-   seconds (resumeAfter) after the last click, drag or key, and at once when
+   is, and a switch fades every part away (Bare board). Dragging the board,
+   or a sideways two-finger swipe on a trackpad, turns it and stops the orbit
+   where it is. Once stopped, it starts again by itself 10
+   seconds (resumeAfter) after the last click, drag, swipe, zoom or key, and at once when
    the visitor comes back to Electronics from System. The orbit only runs
    while the board is on screen and the tab is showing, and never starts by
    itself when the visitor asks for reduced motion. The orbit, views, captions and the
@@ -404,8 +405,29 @@ function build3d(fig, cfg) {
   }
   zoomIn.addEventListener('click', () => { if (zoomIn.getAttribute('aria-disabled') !== 'true') zoomBy(1 / z.button); });
   zoomOut.addEventListener('click', () => { if (zoomOut.getAttribute('aria-disabled') !== 'true') zoomBy(z.button); });
+  /* A sideways two-finger swipe on a trackpad turns the board, the same
+     way round as a drag (fingers to the left turn it like a drag to the
+     left). It doesn't switch views here, the same as a swipe on a touch
+     screen, and up and down still scroll the page. */
+  let tt = 0, tAt = -1e9;
+  function turnBy(deg) {
+    if (!loaded) return;
+    const c = mv.getCameraOrbit();
+    const now = performance.now();
+    if (now - tAt > 300) tt = c.theta;     // a new swipe starts from where the board is
+    tAt = now;
+    tt += deg * DEG;
+    stop();
+    mv.setAttribute('camera-orbit', `${tt}rad ${c.phi}rad ${c.radius}m`);
+    if (REDUCED) mv.jumpCameraToGoal();
+  }
   let hintAt = -1e9, hintTimer = 0;
   frame.addEventListener('wheel', (e) => {
+    if (!e.ctrlKey && Math.abs(e.deltaX) > Math.abs(e.deltaY)) {
+      e.preventDefault();
+      turnBy(e.deltaX * (e.deltaMode === 1 ? 18 : 1) * cfg.swipeTurn);
+      return;
+    }
     if (!e.ctrlKey) {
       // The page scrolls. Say how to zoom, now and then.
       if (loaded && performance.now() - hintAt > z.hintEvery * 1000) {

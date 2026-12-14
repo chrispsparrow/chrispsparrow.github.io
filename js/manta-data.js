@@ -87,6 +87,11 @@ export const MANTA = {
          press zooms, notch one step of a mouse wheel. The wheel alone still
          scrolls the page, and over the board it shows a hint, at most once
          every hintEvery seconds. */
+      /* A sideways two-finger swipe on a trackpad over the board turns it,
+         this many degrees for each pixel the page would have scrolled (a
+         drag still works too). Elsewhere on the page the same swipe
+         switches between System and Electronics. */
+      swipeTurn: 0.4,
       zoom: {
         label: 'Zoom',
         in: 'Zoom in',
