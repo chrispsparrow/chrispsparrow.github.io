@@ -17,7 +17,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Funnel+Sans:wght@400;500;600&family=Space+Grotesk:wght@700&family=Space+Mono&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../css/style.css?v=45">
+  <link rel="stylesheet" href="../css/style.css?v=46">
   <style>
     /* ─── FIRMWARE PAGE ─────────────────────────────────── */
 
@@ -181,14 +181,14 @@
 <body>
 
   <!-- ── MENU: the tuna tail in the bottom left corner ─────
-       Pointing at it, a tap, or Enter on it fans the page links up out of
-       it (js/main.js). It replaced the top bar in December 2026. -->
+       The tail is the way home, and pointing at it or tabbing to it fans
+       the page links up out of it (js/main.js). On a phone it is only the
+       way home. It replaced the top bar in December 2026. -->
   <nav id="fnav" class="fnav" aria-label="Main navigation">
-    <button type="button" class="fnav-btn" aria-expanded="false" aria-controls="fnav-menu" aria-label="Menu">
+    <a class="fnav-btn" href="../" aria-label="Home" aria-expanded="false" aria-controls="fnav-menu">
       <img src="../assets/dogtooth_kicad_silkscreen_files/02_tail_mark_white.svg" alt="" width="32" height="19">
-    </button>
+    </a>
     <ul class="fnav-menu" id="fnav-menu">
-      <li><a href="../">Home</a></li>
       <li><a href="../#work">Work</a></li>
       <li><a href="../#about">About</a></li>
       <li><a href="../#skills">Skills</a></li>
@@ -439,7 +439,7 @@ private:
     </nav>
   </footer>
 
-  <script src="../js/main.js?v=26"></script>
+  <script src="../js/main.js?v=27"></script>
   <script src="../js/fish-logo.js?v=5"></script>
   <script src="../js/flight-replay.js?v=2"></script>
 </body>

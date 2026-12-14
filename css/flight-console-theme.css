@@ -66,8 +66,7 @@ body.fc-theme {
 
 /* ── The tuna tail menu ────────────────────────────────────── */
 /* The site's own dark disc reads on the near-black pages as it is. Only the
-   focus ring takes the console's amber. */
-.fc-theme .fnav-btn:focus-visible,
+   links' focus ring takes the console's amber. */
 .fc-theme .fnav-menu a:focus-visible { outline-color: var(--fc-amber); }
 
 /* ── The site footer ───────────────────────────────────────── */

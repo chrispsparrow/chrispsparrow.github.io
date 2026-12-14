@@ -105,13 +105,17 @@ document.addEventListener('pointerdown', () => { KEYBOARD.on = false; }, true);
   document.addEventListener('click',      end, { once: true });
 })();
 
-/* ── MENU: THE TUNA TAIL BUTTON ──────────────────────────── */
-/* The small tuna tail in the bottom left corner of every page opens the page
-   links. They fan up out of it:
-     - with a mouse, pointing at it opens them and moving away closes them
-     - a tap on it opens and closes them, and a tap anywhere else closes them
-     - from the keyboard, Enter (or Space) on it opens them, Tab goes through
-       them, and Escape or tabbing out of them closes them
+/* ── MENU: THE TUNA TAIL ─────────────────────────────────── */
+/* The small tuna tail in the bottom left corner of every page is the way
+   home, and the page links fan up out of it:
+     - a click or a tap on it goes to the home page. On the home page it
+       scrolls smoothly back to the top, or reloads the page when it's
+       already at the top
+     - with a mouse, pointing at it opens the links and moving away closes them
+     - from the keyboard, tabbing to it opens them, Enter on it goes home,
+       Tab goes through the links, and Escape or tabbing out closes them
+     - on a phone (touch, no hover) the links never open. A tap on the tail
+       only ever goes home
    Nothing it shouldn't cover sits under it: when a link, a button or another
    control scrolls in under its corner, it moves up just clear of it
    (--fnav-lift), and the same goes for map and picture credits, which have
@@ -130,10 +134,13 @@ document.addEventListener('pointerdown', () => { KEYBOARD.on = false; }, true);
   links.forEach((a, i) => a.style.setProperty('--d', String(links.length - 1 - i)));
   nav.classList.add('is-ready');   // from here on the script opens it, not the CSS fallback
 
-  let open = false, closeTimer = 0, lastPointer = 'mouse';
+  const PHONE = window.matchMedia('(hover: none) and (pointer: coarse)');
+
+  let open = false, closeTimer = 0, quiet = false;
   const set = (on) => {
     clearTimeout(closeTimer);
     closeTimer = 0;
+    if (on && PHONE.matches) return;       // a phone never gets the links
     if (on === open) return;
     open = on;
     nav.classList.toggle('is-open', on);
@@ -147,12 +154,25 @@ document.addEventListener('pointerdown', () => { KEYBOARD.on = false; }, true);
     // keyboard focus inside keeps it open after the mouse leaves
     if (e.pointerType === 'mouse' && !nav.querySelector(':focus-visible')) closeSoon();
   });
-  btn.addEventListener('pointerdown', (e) => { lastPointer = e.pointerType; });
+  // keyboard focus on the tail opens the links (the focus a click gives doesn't)
+  btn.addEventListener('focus', () => { if (!quiet && btn.matches(':focus-visible')) set(true); });
+
+  /* Going home. On the other pages the tail is a plain link to the home page.
+     On the home page it scrolls back to the top, or reloads the page when
+     it's already there (without any #section in the address, so the reload
+     starts at the top too). With a modifier key a click still opens a tab. */
+  const bare = (path) => path.replace(/index\.html$/, '');
+  const onHome = bare(new URL(btn.href, location.href).pathname) === bare(location.pathname);
   btn.addEventListener('click', (e) => {
-    // A mouse click lands on a menu the pointer already opened: keep it open.
-    // A tap or the keyboard (detail 0) opens and closes it.
-    if (e.detail > 0 && lastPointer === 'mouse' && open) return;
-    set(!open);
+    set(false);
+    if (!onHome || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    if (window.scrollY > 1) {
+      window.scrollTo({ top: 0, behavior: REDUCED ? 'auto' : 'smooth' });
+    } else {
+      if (location.hash) history.replaceState(null, '', location.pathname + location.search);
+      location.reload();
+    }
   });
   links.forEach((a) => a.addEventListener('click', () => set(false)));
   document.addEventListener('pointerdown', (e) => { if (open && !nav.contains(e.target)) set(false); }, true);
@@ -160,7 +180,8 @@ document.addEventListener('pointerdown', () => { KEYBOARD.on = false; }, true);
     if (e.key !== 'Escape' || !open) return;
     const inside = nav.contains(document.activeElement);
     set(false);
-    if (inside) btn.focus();
+    // back on the tail, closed (Tab moves on, Shift and Tab then Tab opens it again)
+    if (inside) { quiet = true; btn.focus(); quiet = false; }
   });
   nav.addEventListener('focusout', (e) => { if (open && !nav.contains(e.relatedTarget)) set(false); });
 

@@ -18,7 +18,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Funnel+Sans:wght@400;500;600&family=Space+Grotesk:wght@700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../css/style.css?v=45">
+  <link rel="stylesheet" href="../css/style.css?v=46">
   <link rel="stylesheet" href="../css/avionics-pcb.css?v=8">
   <!-- Three.js (pinned) for the 3D board, loaded by js/avionics-pcb.js. The preloads
        let the browser fetch the modules and the model right away instead of one
@@ -43,14 +43,14 @@
 <body>
 
   <!-- ── MENU: the tuna tail in the bottom left corner ─────
-       Pointing at it, a tap, or Enter on it fans the page links up out of
-       it (js/main.js). It replaced the top bar in December 2026. -->
+       The tail is the way home, and pointing at it or tabbing to it fans
+       the page links up out of it (js/main.js). On a phone it is only the
+       way home. It replaced the top bar in December 2026. -->
   <nav id="fnav" class="fnav" aria-label="Main navigation">
-    <button type="button" class="fnav-btn" aria-expanded="false" aria-controls="fnav-menu" aria-label="Menu">
+    <a class="fnav-btn" href="../index.html" aria-label="Home" aria-expanded="false" aria-controls="fnav-menu">
       <img src="../assets/dogtooth_kicad_silkscreen_files/02_tail_mark_white.svg" alt="" width="32" height="19">
-    </button>
+    </a>
     <ul class="fnav-menu" id="fnav-menu">
-      <li><a href="../index.html">Home</a></li>
       <li><a href="../index.html#work">Work</a></li>
       <li><a href="../index.html#about">About</a></li>
       <li><a href="../index.html#skills">Skills</a></li>
@@ -353,7 +353,7 @@
     </nav>
   </footer>
 
-  <script src="../js/main.js?v=26"></script>
+  <script src="../js/main.js?v=27"></script>
   <script src="../js/fish-logo.js?v=5"></script>
   <script type="module" src="../js/view-slider.js?v=2"></script>
   <script type="module" src="../js/avionics-pcb.js?v=5"></script>

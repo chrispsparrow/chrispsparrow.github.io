@@ -48,13 +48,13 @@
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;500;600&family=Funnel+Sans:wght@400;500;600&family=Share+Tech+Mono&family=Space+Grotesk:wght@700&display=swap">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;500;600&family=Funnel+Sans:wght@400;500;600&family=Share+Tech+Mono&family=Space+Grotesk:wght@700&display=swap" media="print" onload="this.media='all'">
   <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;500;600&family=Funnel+Sans:wght@400;500;600&family=Share+Tech+Mono&family=Space+Grotesk:wght@700&display=swap"></noscript>
-  <link rel="stylesheet" href="../css/style.css?v=45">
+  <link rel="stylesheet" href="../css/style.css?v=46">
   <!-- Leaflet 1.9.4 map styles. The integrity hash was computed from the downloaded file. -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css"
         integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H"
         crossorigin="anonymous" referrerpolicy="no-referrer">
   <!-- The colors and fonts shared by every Flight Console page -->
-  <link rel="stylesheet" href="../css/flight-console-theme.css?v=4">
+  <link rel="stylesheet" href="../css/flight-console-theme.css?v=5">
   <!-- This page's own styles, one file per part: the shared tokens and the
        console, the landing's hero, the map and 3D view, and the graphs panel. -->
   <link rel="stylesheet" href="flight-console.css?v=14">
@@ -92,14 +92,14 @@
 <body class="fc-page fc-theme">
 
   <!-- ── MENU: the tuna tail in the bottom left corner ─────
-       Pointing at it, a tap, or Enter on it fans the page links up out of
-       it (js/main.js). It replaced the top bar in December 2026. -->
+       The tail is the way home, and pointing at it or tabbing to it fans
+       the page links up out of it (js/main.js). On a phone it is only the
+       way home. It replaced the top bar in December 2026. -->
   <nav id="fnav" class="fnav" aria-label="Main navigation">
-    <button type="button" class="fnav-btn" aria-expanded="false" aria-controls="fnav-menu" aria-label="Menu">
+    <a class="fnav-btn" href="../" aria-label="Home" aria-expanded="false" aria-controls="fnav-menu">
       <img src="../assets/dogtooth_kicad_silkscreen_files/02_tail_mark_white.svg" alt="" width="32" height="19">
-    </button>
+    </a>
     <ul class="fnav-menu" id="fnav-menu">
-      <li><a href="../">Home</a></li>
       <li><a href="../#work">Work</a></li>
       <li><a href="../#about">About</a></li>
       <li><a href="../#skills">Skills</a></li>
@@ -470,7 +470,7 @@
     }, 15000);
   </script>
   <!-- Site script: runs the nav menu on phones. -->
-  <script src="../js/main.js?v=26"></script>
+  <script src="../js/main.js?v=27"></script>
   <script src="../js/fish-logo.js?v=5"></script>
 </body>
 </html>
