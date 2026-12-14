@@ -18,7 +18,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Funnel+Sans:wght@400;500;600&family=Space+Grotesk:wght@700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../css/style.css?v=42">
-  <link rel="stylesheet" href="../css/ground-station.css?v=21">
+  <link rel="stylesheet" href="../css/ground-station.css?v=22">
 </head>
 <body class="gs-page gs-nav-hero">
   <!-- A short concept page for the ground station (Manta and Remora). The home
@@ -126,7 +126,7 @@
       </button>
       <button class="gs-tab" type="button" role="tab" id="gs-tab-electronics" aria-controls="electronics" aria-selected="false" tabindex="-1">
         <span class="gs-tab-name">Electronics</span><svg class="gs-arrow" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M2 8h11M9 4l4 4-4 4"/></svg>
-        <span class="gs-tab-desc">The Manta board</span>
+        <span class="gs-tab-desc">Custom Manta and Remora PCBs</span>
       </button>
     </div>
     </div>
@@ -149,7 +149,7 @@
         <div class="gs-project-text">
           <h2 class="sr-only" id="gs-project-title" data-manta="project-heading">What it does</h2>
           <div class="gs-lede" data-manta="project-text"></div>
-          <p class="gs-status-line" data-manta="status"></p>
+          <div class="gs-status-line" data-manta="status"></div>
         </div>
         <figure class="gs-system" data-manta="system"></figure>
       </div>
@@ -207,7 +207,7 @@
               buttons under it (added by js/manta.js) stop it on a fixed view
               or hide the parts.
            b. the layout pictures: Layers and Nets side by side, each
-              stepping through its views until someone picks one
+              stepping through its views on its own, and each one zooms
            c. the parts list -->
     <section class="gs-board" id="manta-board" aria-labelledby="gs-board-title">
       <div class="container">
@@ -238,7 +238,7 @@
             </div>
           </figure>
           <div class="gs-board-text">
-            <h2 class="gs-h2" id="gs-board-title" data-manta="board-title">The Manta board</h2>
+            <h2 class="gs-h2" id="gs-board-title" data-manta="board-title">Custom Manta Printed Circuit Board</h2>
             <p class="gs-part-sub" data-manta="board-subtitle"></p>
             <div class="gs-board-overview" data-manta="board-overview"></div>
           </div>
@@ -294,10 +294,10 @@
   </footer>
 
   <!-- The 3D board, and everything Manta that comes from js/manta-data.js -->
-  <script type="module" src="../js/board-viewers.js?v=23"></script>
-  <script type="module" src="../js/manta.js?v=23"></script>
+  <script type="module" src="../js/board-viewers.js?v=24"></script>
+  <script type="module" src="../js/manta.js?v=24"></script>
   <script src="../js/main.js?v=23"></script>
   <script src="../js/fish-logo.js?v=2"></script>
-  <script src="../js/ground-station.js?v=12"></script>
+  <script src="../js/ground-station.js?v=13"></script>
 </body>
 </html>

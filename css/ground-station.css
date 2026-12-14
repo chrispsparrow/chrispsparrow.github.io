@@ -374,7 +374,9 @@ html.gs-swipe-left { overscroll-behavior-x: none; }
   max-width: 32rem;
 }
 .gs-lede p + p { margin-top: 0.9rem; }
-/* Where it stands: a small label with the pulsing dot, the text under it */
+/* Where it stands: a small heading with the pulsing dot, then one line for
+   each side of the work. Each line starts with a small quiet label in its
+   own column, so the two lines start at the same place. */
 .gs-status-line {
   margin-top: 1.5rem;
   padding-top: 1.1rem;
@@ -389,9 +391,18 @@ html.gs-swipe-left { overscroll-behavior-x: none; }
   gap: 0.5rem;
   font-weight: 600;
   color: var(--text);
-  margin-bottom: 0.2rem;
+  margin-bottom: 0.35rem;
 }
-.gs-status-text { display: block; color: var(--text-muted); }
+.gs-status-list { margin: 0; }
+.gs-status-row {
+  display: grid;
+  grid-template-columns: 6.25rem minmax(0, 1fr);
+  column-gap: 0.75rem;
+  align-items: baseline;
+}
+.gs-status-row + .gs-status-row { margin-top: 0.2rem; }
+.gs-status-key { font-size: 0.8rem; font-weight: 600; color: var(--text-dim); }
+.gs-status-text { margin: 0; color: var(--text-muted); }
 
 /* System diagram: HTML boxes and CSS arrows, top to bottom. The rocket and
    Manta span the width, the laptop and Remora share the bottom row. Every
@@ -610,7 +621,11 @@ html.gs-swipe-left { overscroll-behavior-x: none; }
   color: var(--text-muted);
 }
 
-/* Joined buttons, like a switch. The one showing is filled dark. */
+/* Joined buttons, like a switch. The one showing is filled dark. Each
+   button's edge overlaps its neighbor's, so the edge is a solid color (the
+   same shade as the band's usual 28% dark edge): a see-through one would
+   draw a darker line where two edges overlap, and those lines moved with
+   every click. */
 .gs-seg { display: flex; flex-wrap: wrap; }
 .gs-seg-btn {
   font-family: var(--font-text);
@@ -619,7 +634,7 @@ html.gs-swipe-left { overscroll-behavior-x: none; }
   line-height: 1.2;
   color: var(--text);
   background: transparent;
-  border: 1.5px solid rgba(23,21,15,0.28);
+  border: 1.5px solid #B0AEA8;
   border-radius: 0;
   padding: 0.45rem 0.85rem;
   min-height: 38px;
@@ -660,9 +675,11 @@ html.gs-swipe-left { overscroll-behavior-x: none; }
 }
 
 /* b. Layout pictures: Layers and Nets side by side (one above the other
-   on phones, below 700px). Each is a picture on navy in the renders' own shape, never
-   taller than 62% of the window, with a Pause or Play button in its corner,
-   then its views as buttons, the Colors switch and the caption. */
+   on phones, below 700px). Each is a picture on navy in the renders' own
+   shape, never taller than 62% of the window, then its views as buttons and
+   the Colors switch. The picture zooms: the same + and - buttons as the 3D
+   board in its bottom right corner, Reset view in its top right corner
+   while zoomed in, and the wheel's hint (js/manta.js). */
 .lay-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -684,12 +701,22 @@ html.gs-swipe-left { overscroll-behavior-x: none; }
   width: 100%;
   border-radius: 6px;
   overflow: hidden;
+  touch-action: pan-y;         /* one finger scrolls the page, two pinch the picture */
+  -webkit-user-select: none;
+  user-select: none;
 }
+/* Zoomed in: one finger or the mouse pans the picture */
+.lay-stage.is-zoomed { touch-action: none; cursor: grab; }
+.lay-stage.is-dragging { cursor: grabbing; }
+/* The layer that zooms and pans (a transform, so the page never moves).
+   The buttons and the eased zoom (+, -, Reset view, double-click) use the
+   short transition. */
+.lay-pan { position: absolute; inset: 0; transform-origin: 0 0; }
+.lay-pan.is-easing { transition: transform 0.3s ease; }
 /* Two pictures stacked. The new one fades in over the old one only after it
    has loaded, so the box never goes blank, and the old one stays fully shown
    under it until the fade is over (.is-prev), so the box never dims halfway.
-   0.55s of each one-second step is the fade, so the views flow into each
-   other instead of snapping. */
+   The fade takes 0.55s, then each view stays up for 2 seconds. */
 .lay-img {
   position: absolute;
   inset: 0;
@@ -703,40 +730,29 @@ html.gs-swipe-left { overscroll-behavior-x: none; }
 .lay-img.is-prev { opacity: 1; z-index: 1; transition: none; }
 @media (prefers-reduced-motion: reduce) { .lay-img { transition: none; } }
 
-/* Pause or Play, in the picture's top right corner, light on the navy */
-.lay-toggle {
+/* Reset view, in the picture's top right corner while zoomed in, light on
+   the navy */
+.lay-reset {
   position: absolute;
   top: 0.6rem;
   right: 0.6rem;
-  z-index: 2;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45rem;
+  z-index: 3;
   font-family: var(--font-text);
-  font-size: 0.78rem;
+  font-size: 0.8rem;
   font-weight: 600;
   line-height: 1;
   color: var(--hero-text);
-  background: rgba(0,16,35,0.75);
+  background: rgba(0,16,35,0.78);
   border: 1px solid rgba(244,242,237,0.35);
   border-radius: 3px;
-  padding: 0.4rem 0.65rem;
+  padding: 0.45rem 0.7rem;
   cursor: pointer;
   transition: border-color 0.2s;
 }
-/* Two bars for Pause, a triangle for Play */
-.lay-toggle-icon {
-  width: 0.55rem;
-  height: 0.65rem;
-  border-left: 0.17rem solid currentColor;
-  border-right: 0.17rem solid currentColor;
-}
-.lay-toggle.is-paused .lay-toggle-icon {
-  border: 0;
-  background: currentColor;
-  clip-path: polygon(0 0, 100% 50%, 0 100%);
-}
-.lay-toggle:focus-visible { outline: 2px solid #FFB59C; outline-offset: 2px; }
+.lay-reset[hidden] { display: none; }
+.lay-reset:focus-visible { outline: 2px solid #FFB59C; outline-offset: 2px; }
+/* The zoom buttons and the hint sit over the picture, above the pan layer */
+.lay-zoom, .lay-hint { z-index: 3; }
 
 /* The views: buttons that wrap onto as many rows as they need. The one
    showing is filled dark, with no change of width, so nothing reflows as
@@ -758,24 +774,40 @@ html.gs-swipe-left { overscroll-behavior-x: none; }
 }
 .lay-chip[aria-pressed="true"] { background: var(--text); border-color: var(--text); color: var(--bg); }
 .lay-chip:focus-visible { outline: 2px solid var(--gs-accent-text); outline-offset: 2px; }
-.lay-colors { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; margin-top: 0.75rem; }
+.lay-colors { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; margin-top: 0.75rem; }
 .lay-colors-label { font-size: 0.85rem; font-weight: 600; color: var(--text-muted); }
+/* A colors button the view doesn't come in: quiet, and it says why on
+   hover and keyboard focus (the note above it) */
+.lay-colors .gs-seg-btn[aria-disabled="true"] { color: var(--text-dim); border-color: #CAC8C2; cursor: default; }
+.lay-note {
+  position: absolute;
+  bottom: calc(100% + 0.45rem);
+  z-index: 5;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: min(16rem, 80vw);
+  padding: 0.45rem 0.7rem;
+  border-radius: 3px;
+  background: rgba(23,21,15,0.88);
+  color: #F4F2ED;
+  font-size: 0.82rem;
+  font-weight: 500;
+  line-height: 1.35;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.15s ease, visibility 0s linear 0.15s;
+}
+.lay-note.is-on { opacity: 1; visibility: visible; transition: opacity 0.15s ease; }
+@media (prefers-reduced-motion: reduce) { .lay-chip, .lay-note { transition: none; } }
 
-/* The caption. Every caption the box can show sits in the same grid cell,
-   invisible, so the area is as tall as the longest one. */
-.lay-cap { display: grid; margin-top: 0.75rem; }
-.lay-cap > * { grid-area: 1 / 1; }
-.lay-cap p { font-size: 0.92rem; line-height: 1.55; color: var(--text-muted); }
-.lay-cap .lay-cap-size { visibility: hidden; }
-/* A new caption fades out the old one and fades in */
-.lay-cap-text { transition: opacity 0.3s ease; }
-.lay-cap-text.is-out { opacity: 0; transition-duration: 0.18s; }
-@media (prefers-reduced-motion: reduce) { .lay-cap-text, .lay-chip { transition: none; } }
-
-/* c. Parts list: the two groups in the same two columns as the rest */
+/* c. Parts list: the two groups side by side, each a short list of the
+   part's job (a small quiet label) and its part number. Each row is a
+   button that shows a small note under it on hover, tap or keyboard
+   focus (js/manta.js). */
 .parts {
   display: grid;
-  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  grid-template-columns: repeat(2, minmax(0, 24rem));
   gap: 1.5rem var(--gs-gap);
   align-items: start;
 }
@@ -786,22 +818,50 @@ html.gs-swipe-left { overscroll-behavior-x: none; }
   color: var(--text);
   margin-bottom: 0.3rem;
 }
-.parts-table { width: 100%; border-collapse: collapse; font-size: 0.92rem; table-layout: fixed; }
-/* The same column widths in both tables, so Qty lines up when they stack */
-.parts-table thead th:nth-child(1) { width: 9.5rem; }
-.parts-table thead th:nth-child(2) { width: 3rem; }
-.parts-table th,
-.parts-table td {
+.parts-list { list-style: none; margin: 0; padding: 0; }
+.parts-row { position: relative; border-bottom: 1px solid var(--gs-line); }
+.parts-btn {
+  display: grid;
+  grid-template-columns: 10.5rem minmax(0, 1fr);
+  column-gap: 1rem;
+  align-items: baseline;
+  width: 100%;
+  min-height: 44px;
+  padding: 0.6rem 0;
+  background: none;
+  border: 0;
+  font-family: var(--font-text);
   text-align: left;
-  vertical-align: top;
-  padding: 0.6rem 1rem 0.6rem 0;
-  border-bottom: 1px solid var(--gs-line);
+  color: var(--text);
+  cursor: default;
 }
-.parts-table thead th { font-size: 0.8rem; font-weight: 600; color: var(--text-muted); padding-top: 0.2rem; }
-.parts-part { font-weight: 600; color: var(--text); white-space: nowrap; }
-.parts-qty { color: var(--text-muted); }
-.parts-what { color: var(--text-muted); line-height: 1.5; padding-right: 0; }
-.parts-toggle { display: none; }
+.parts-job { font-size: 0.82rem; font-weight: 500; color: var(--text-dim); }
+.parts-num { font-size: 0.95rem; font-weight: 600; color: var(--text); }
+.parts-btn:focus-visible { outline: 2px solid var(--gs-accent-text); outline-offset: 2px; }
+/* The note, under the part number, kept inside the window (--shift) */
+.parts-note {
+  position: absolute;
+  top: calc(100% - 0.2rem);
+  left: 11.5rem;
+  z-index: 5;
+  transform: translateX(var(--shift, 0));
+  width: max-content;
+  max-width: min(19rem, calc(100vw - 2.5rem));
+  padding: 0.5rem 0.75rem;
+  border-radius: 3px;
+  background: rgba(23,21,15,0.9);
+  color: #F4F2ED;
+  font-size: 0.85rem;
+  font-weight: 500;
+  line-height: 1.4;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.15s ease, visibility 0s linear 0.15s;
+}
+.parts-row.is-open .parts-note { opacity: 1; visibility: visible; transition: opacity 0.15s ease; }
+.parts-row.is-open .parts-num { color: var(--gs-accent-text); }
+@media (prefers-reduced-motion: reduce) { .parts-note { transition: none; } }
 
 /* ── 6. Close ──────────────────────────────────────────────── */
 .gs-close { padding: 3.5rem 0 6rem; }
@@ -838,8 +898,8 @@ html.gs-swipe-left { overscroll-behavior-x: none; }
 .gs-btn:focus-visible { outline: 2px solid var(--soon-text); outline-offset: 3px; }
 
 /* ── Narrower screens ──────────────────────────────────────── */
-@media (max-width: 1100px) {
-  .parts { grid-template-columns: minmax(0, 1fr); }
+@media (max-width: 900px) {
+  .parts { grid-template-columns: minmax(0, 28rem); }
 }
 /* Everything stacks: picture, then text (the overview keeps its text first).
    Everything starts at the page's left edge, like the labels, the 3D board
@@ -866,34 +926,12 @@ html.gs-swipe-left { overscroll-behavior-x: none; }
   .lay-row { grid-template-columns: minmax(0, 1fr); }
   .lay-chip { min-height: 44px; }
 
-  .parts-table thead { display: none; }
-  .parts-table tr {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    column-gap: 1rem;
-    padding: 0.7rem 0;
-    border-bottom: 1px solid var(--gs-line);
-  }
-  .parts-table th, .parts-table td { display: block; padding: 0; border: 0; }
-  .parts-qty { width: auto; text-align: right; }
-  .parts-qty::before { content: attr(data-label) " "; }
-  .parts-what { grid-column: 1 / -1; margin-top: 0.25rem; }
-  .parts.is-collapsed .parts-group--more { display: none; }
-  .parts-toggle {
-    display: block;
-    width: 100%;
-    margin-top: 1.25rem;
-    min-height: 44px;
-    font-family: var(--font-text);
-    font-size: 0.95rem;
-    font-weight: 600;
-    color: var(--text);
-    background: transparent;
-    border: 1.5px solid rgba(23,21,15,0.28);
-    border-radius: 3px;
-    cursor: pointer;
-  }
-  .parts-toggle:focus-visible { outline: 2px solid var(--gs-accent-text); outline-offset: 2px; }
+  .parts-btn { grid-template-columns: 9rem minmax(0, 1fr); column-gap: 0.75rem; }
+  .parts-note { left: 9.75rem; }
+}
+@media (max-width: 400px) {
+  .parts-btn { grid-template-columns: 7.75rem minmax(0, 1fr); }
+  .parts-note { left: 0; }
 }
 @media (max-width: 640px) {
   .gs-part { padding: 1.5rem 0; }
@@ -909,8 +947,8 @@ html.gs-swipe-left { overscroll-behavior-x: none; }
 @media (pointer: coarse) {
   .lay-chip, .gs-seg-btn { min-height: 44px; }
   .m3d-zoom-btn { width: 44px; height: 44px; }
-  /* The Pause and Play button looks the same, with a tap area 44px tall */
-  .lay-toggle::before { content: ''; position: absolute; inset: -9px -6px; }
+  /* Reset view looks the same, with a tap area 44px tall */
+  .lay-reset::before { content: ''; position: absolute; inset: -9px -6px; }
 }
 @media (pointer: coarse) and (max-width: 600px) {
   .m3d-zoom { display: none; }
@@ -926,7 +964,10 @@ html.gs-swipe-left { overscroll-behavior-x: none; }
   .gs-board .gs-next:hover { color: var(--gs-accent-text); }
   .lay-chip:hover, .gs-seg-btn:hover { border-color: var(--soon-accent); }
   .lay-chip[aria-pressed="true"]:hover, .gs-seg-btn[aria-pressed="true"]:hover { border-color: var(--text); }
-  .lay-toggle:hover { border-color: #FFB59C; }
+  .lay-reset:hover { border-color: #FFB59C; }
+  .lay-colors .gs-seg-btn[aria-disabled="true"]:hover { border-color: #CAC8C2; }
+  /* The hovered button's salmon edge shows on all four sides */
+  .gs-seg-btn:not([aria-disabled="true"]):hover { position: relative; z-index: 1; }
   .m3d-zoom-btn:not([aria-disabled="true"]):hover { border-color: var(--soon-accent); }
-  .parts-toggle:hover { border-color: var(--soon-accent); }
+  .parts-row:hover .parts-num { color: var(--gs-accent-text); }
 }

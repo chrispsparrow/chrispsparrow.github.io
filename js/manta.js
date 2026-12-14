@@ -11,10 +11,10 @@
      board-3d           the ground station page's 3D board: its orbit, view
                         buttons, parts switch and caption
      layout             the layout pictures: Layers and Nets side by side,
-                        each stepping through its views
-     parts              the grouped parts list
+                        each stepping through its views, and their zoom
+     parts              the grouped parts list, with a note on each part
    ============================================================ */
-import { MANTA, siteUrl } from './manta-data.js?v=23';
+import { MANTA, siteUrl } from './manta-data.js?v=24';
 
 const REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -69,11 +69,15 @@ spots('card-bullets').forEach((ul) => {
 });
 spots('project-heading').forEach((n) => { n.textContent = MANTA.project.heading; });
 spots('project-text').forEach((n) => { n.replaceChildren(...paras(MANTA.project.text)); });
+/* Where it stands: the small heading, then one line for each side of the
+   work with its small label in front (a description list) */
 spots('status').forEach((n) => {
   const s = MANTA.project.status;
   n.replaceChildren(
-    el('span', { class: 'gs-status-label' }, el('span', { class: 'soon-dot', 'aria-hidden': 'true' }), document.createTextNode(s.label)),
-    el('span', { class: 'gs-status-text' }, ...keepNames(s.text)));
+    el('p', { class: 'gs-status-label' }, el('span', { class: 'soon-dot', 'aria-hidden': 'true' }), document.createTextNode(s.label)),
+    el('dl', { class: 'gs-status-list' }, ...s.lines.map((l) => el('div', { class: 'gs-status-row' },
+      el('dt', { class: 'gs-status-key', text: l.label }),
+      el('dd', { class: 'gs-status-text' }, ...keepNames(l.text))))));
   if (s.placeholder) n.dataset.placeholder = 'true';
 });
 spots('board-title').forEach((n) => { n.textContent = MANTA.board.title; });
@@ -169,9 +173,9 @@ function build3d(fig, cfg) {
     partBtns.on.setAttribute('aria-pressed', String(partsOn));
     partBtns.off.setAttribute('aria-pressed', String(!partsOn));
     const v = cfg.views.find((x) => x.id === mode);
-    // A fixed view's caption says the orbit comes back (never under reduced motion)
-    caption.textContent = !v ? cfg.freeCaption
-      : v.camera && !REDUCED ? `${v.caption} ${cfg.resumeNote.replace('{s}', cfg.resumeAfter)}` : v.caption;
+    // The view's own caption only. (Until 2026-12-14 a fixed view added a
+    // line saying the orbit comes back, so a click added text under the board.)
+    caption.textContent = v ? v.caption : cfg.freeCaption;
   }
 
   function tick(now) {
@@ -528,302 +532,588 @@ spots('board-3d').forEach((fig) => build3d(fig, MANTA.model.page));
 
 /* ── Layout pictures ──────────────────────────────────────────
    Two boxes side by side (one above the other on narrow screens): Layers
-   and Nets. Each is a picture on navy with a Pause or Play button on it,
-   the views as buttons under it, a Colors switch if any of its views comes
-   in more than one, and a caption.
+   and Nets. Each is a picture on navy, the views as buttons under it, and a
+   Colors switch if any of its views comes in more than one. The pictures
+   zoom (see Zoom below).
 
-   Each box steps through its views on a shared beat while it is on screen
-   and the tab is showing, once its pictures for the current colors have
-   loaded. Picking a view stops that box only, and Play starts it again from
-   the next view. A box also waits while the mouse is over it, or while the
-   keyboard is on one of its view or color buttons, so a picture and its
-   caption can be read. Pressing Play clears that wait, so Play always
-   starts it at once. Under reduced motion nothing starts by itself. A new
-   picture loads into the hidden one of two stacked <img>s and fades in over
-   the old one once it is decoded, while the old one stays fully shown under
-   it, so the box never goes blank or dims and nothing moves. The caption
-   fades out and in with it.
+   Stepping. Each box has its own timer, set again after every step: a
+   view stays up for cfg.hold ms counted from the moment its fade-in has
+   finished, and while it waits the next picture loads and decodes, so the
+   step is never late. The box waits (the timer is cleared) while the mouse
+   is over it, the keyboard is in it, it is zoomed in, it is off screen, or
+   the tab is hidden. When it carries on it always waits a full hold from
+   then, so it never catches up in a burst. A click on a view or color
+   button, a zoom or a pan holds the view on screen: the next step comes
+   cfg.resumeAfter seconds after the last one (again a full wait after any
+   pause). Under reduced motion nothing steps by itself.
 
-   The caption area holds every caption the box can show, invisible, in the
-   same spot, so it is always as tall as the longest one and the page below
-   never jumps as the views change. The caption is a live region only while
-   the box is stopped, so a screen reader isn't told about a new view every
-   second. */
+   A new picture goes into the hidden one of two stacked <img>s and fades in
+   over the old one once it is decoded, while the old one stays fully shown
+   under it, so the box never goes blank or dims and nothing moves.
+
+   Colors. The switch shows the colors on screen. A view that doesn't come
+   in the colors the visitor picked shows its own, and the other button is
+   turned off, with a short note on hover and keyboard focus (a tap shows it
+   for a moment), so it doesn't look broken. The pick is kept, so the next
+   view that has those colors shows them again. */
 function buildLayout(root, cfg) {
-  const SIZES = '(max-width: 900px) calc(100vw - 2.5rem), (max-width: 1340px) calc(50vw - 3.5rem), 620px';
-  const boxes = [];
-
-  const head = el('div', { class: 'lay-head' },
-    el('h3', { class: 'gs-sub-title', text: cfg.heading }),
-    cfg.intro ? el('p', { class: 'gs-sub-intro', text: cfg.intro }) : null);
+  const head = el('div', { class: 'lay-head' }, el('h3', { class: 'gs-sub-title', text: cfg.heading }));
   const row = el('div', { class: 'lay-row' });
   root.classList.add('lay');
   root.replaceChildren(head, row);
+  cfg.boxes.forEach((src) => buildLayoutBox(row, { ...src, views: src.views.filter((v) => !v.hidden) }, cfg));
+}
 
-  cfg.boxes.forEach((src) => {
-    const box = { ...src, views: src.views.filter((v) => !v.hidden) };
-    const titleId = nextId('lay-title');
-    const variantIds = box.variants.map((v) => v.id);
-    const hasSwitch = box.views.some((v) => variantIds.filter((id) => v.images[id]).length > 1);
-    let viewId = box.views.some((v) => v.id === box.defaultView) ? box.defaultView : box.views[0].id;
-    let wanted = box.defaultVariant;
-    let cycling = !REDUCED;
-    let onScreen = false, ready = false, loadedKey = '', seq = 0;
-    let hovered = false, keyed = false, quietUntil = 0;
-    let prevTimer = 0, capTimer = 0, fadeUntil = 0;
-    const FADE_MS = 550;      // .lay-img's fade in css/ground-station.css
+function buildLayoutBox(row, box, cfg) {
+  const SIZES = '(max-width: 900px) calc(100vw - 2.5rem), (max-width: 1340px) calc(50vw - 3.5rem), 620px';
+  const FADE_MS = 550;      // .lay-img's fade in css/ground-station.css
+  const z = cfg.zoom;
+  const titleId = nextId('lay-title');
+  const variantIds = box.variants.map((v) => v.id);
+  const hasSwitch = box.views.some((v) => variantIds.filter((id) => v.images[id]).length > 1);
+  let viewId = box.views.some((v) => v.id === box.defaultView) ? box.defaultView : box.views[0].id;
+  let wanted = box.defaultVariant;
+  let hiRes = false;        // true once someone has zoomed in: the sharper copies from then on
 
-    const fileUrl = (key, w) => siteUrl(`${box.folder}${key}-${w}.webp${box.versions?.[key] ? `?v=${box.versions[key]}` : ''}`);
-    const srcset = (key) => box.widths.map((w) => `${fileUrl(key, w)} ${w}w`).join(', ');
-    const findView = (id) => box.views.find((v) => v.id === id);
-    const variantOf = (view) => (view.images[wanted] ? wanted : variantIds.find((id) => view.images[id]));
-    const keyOf = (view) => view.images[variantOf(view)];
-    const captionOf = (view) => view.caption + (view.images[wanted] || !box.oneVariantNote ? '' : ' ' + box.oneVariantNote);
+  const ver = (key) => (box.versions?.[key] ? `?v=${box.versions[key]}` : '');
+  const fileUrl = (key, w) => siteUrl(`${box.folder}${key}-${w}.webp${ver(key)}`);
+  const srcset = (key) => box.widths.map((w) => `${fileUrl(key, w)} ${w}w`).join(', ');
+  const findView = (id) => box.views.find((v) => v.id === id);
+  const variantOf = (view) => (view.images[wanted] ? wanted : variantIds.find((id) => view.images[id]));
+  const keyOf = (view) => view.images[variantOf(view)];
+  const indexOf = (id) => box.views.findIndex((v) => v.id === id);
+  const nextOf = (id) => box.views[(indexOf(id) + 1) % box.views.length];
+  /* Where a picture comes from: the usual sizes, or the sharper copy once zoomed */
+  const sourceOf = (key, sharp = hiRes) => (sharp && box.zoomWidth
+    ? { src: fileUrl(key, box.zoomWidth), srcset: '', sharp: true }
+    : { src: fileUrl(key, box.widths.at(-1)), srcset: srcset(key), sharp: false });
+  const setSource = (img, s) => {
+    img.sizes = SIZES;
+    img.srcset = s.srcset;
+    img.src = s.src;
+  };
 
-    /* Picture, with the Pause or Play button in its corner */
-    const stage = el('div', { class: 'lay-stage' });
-    stage.style.aspectRatio = `${box.size[0]} / ${box.size[1]}`;
-    stage.style.background = cfg.background;
-    const imgs = [0, 1].map(() => el('img', { class: 'lay-img', decoding: 'async', alt: '', width: box.size[0], height: box.size[1] }));
-    const toggleText = el('span', { class: 'lay-toggle-text' });
-    const toggleHidden = el('span', { class: 'sr-only', text: ' ' + cfg.hiddenAfter.replace('{box}', box.label) });
-    const toggle = el('button', { type: 'button', class: 'lay-toggle' },
-      el('span', { class: 'lay-toggle-icon', 'aria-hidden': 'true' }), toggleText, toggleHidden);
-    stage.append(...imgs, toggle);
+  /* Picture: two stacked pictures inside the layer that zooms and pans,
+     the zoom buttons in the corner, Reset view and the wheel's hint */
+  const stage = el('div', { class: 'lay-stage' });
+  stage.style.aspectRatio = `${box.size[0]} / ${box.size[1]}`;
+  stage.style.background = cfg.background;
+  const pan = el('div', { class: 'lay-pan' });
+  const imgs = [0, 1].map(() => el('img', { class: 'lay-img', decoding: 'async', alt: '', width: box.size[0], height: box.size[1], draggable: 'false' }));
+  pan.append(...imgs);
+  const zoomIn = el('button', { type: 'button', class: 'm3d-zoom-btn m3d-zoom-in', 'aria-label': `${z.in}, ${box.label}`, title: z.in });
+  const zoomOut = el('button', { type: 'button', class: 'm3d-zoom-btn m3d-zoom-out', 'aria-label': `${z.out}, ${box.label}`, title: z.out, 'aria-disabled': 'true' });
+  const reset = el('button', { type: 'button', class: 'lay-reset', hidden: true },
+    document.createTextNode(z.reset), el('span', { class: 'sr-only', text: `, ${box.label}` }));
+  const hint = el('div', { class: 'm3d-hint lay-hint', 'aria-hidden': 'true', text: z.hint });
+  stage.append(pan, el('div', { class: 'm3d-zoom lay-zoom', role: 'group', 'aria-label': `${z.label}, ${box.label}` }, zoomIn, zoomOut), reset, hint);
 
-    /* Views and colors */
-    const viewBtns = new Map();
-    const viewRow = el('div', { class: 'lay-views', role: 'group', 'aria-labelledby': titleId });
-    box.views.forEach((v) => {
-      const b = el('button', { type: 'button', class: 'lay-chip', 'aria-pressed': 'false', text: v.label });
-      b.addEventListener('click', () => { cycling = false; show(v.id); });
-      b.addEventListener('pointerenter', () => preload(keyOf(v)));
-      viewBtns.set(v.id, b);
-      viewRow.append(b);
-    });
-    const colorBtns = new Map();
-    let colorRow = null;
-    if (hasSwitch) {
-      const labelId = nextId('lay-colors');
-      colorRow = el('div', { class: 'lay-colors', role: 'group', 'aria-labelledby': labelId },
-        el('span', { class: 'lay-colors-label', id: labelId, text: box.variantLabel }));
-      const seg = el('div', { class: 'gs-seg' });
-      box.variants.forEach((v) => {
-        const b = el('button', { type: 'button', class: 'gs-seg-btn', 'aria-pressed': 'false', text: v.label });
-        b.addEventListener('click', () => {
-          wanted = v.id;
-          ready = false;
-          show(viewId);
-          if (cycling) warm();
-        });
-        colorBtns.set(v.id, b);
-        seg.append(b);
-      });
-      colorRow.append(seg);
-    }
-
-    /* Caption: the one showing, and every other one hidden in the same spot */
-    const caption = el('p', { class: 'lay-cap-text' });
-    const sizers = [];
-    box.views.forEach((v) => {
-      sizers.push(v.caption);
-      if (box.oneVariantNote && Object.keys(v.images).length < variantIds.length) sizers.push(v.caption + ' ' + box.oneVariantNote);
-    });
-    const capWrap = el('div', { class: 'lay-cap' }, caption,
-      ...sizers.map((t) => el('p', { class: 'lay-cap-size', 'aria-hidden': 'true' }, ...keepNames(t))));
-
-    row.append(el('div', { class: 'lay-box', role: 'group', 'aria-labelledby': titleId },
-      el('h4', { class: 'lay-title', id: titleId, text: box.label }),
-      stage, viewRow, colorRow, capWrap));
-
-    function preload(key) {
-      if (!key) return null;
-      const i = new Image();
-      i.sizes = SIZES;
-      i.srcset = srcset(key);
-      return i;
-    }
-    /* Fetch every picture the cycle shows in the current colors, then let
-       the box start stepping */
-    function warm() {
-      const key = box.views.map(keyOf).join('|');
-      if (key === loadedKey) { ready = true; return; }
-      const imgsNow = box.views.map((v) => preload(keyOf(v)));
-      Promise.all(imgsNow.map((i) => i.decode().catch(() => {}))).then(() => {
-        if (box.views.map(keyOf).join('|') !== key) return;     // colors changed meanwhile
-        loadedKey = key;
-        ready = true;
-      });
-    }
-
-    function refresh() {
-      const view = findView(viewId);
-      viewBtns.forEach((b, id) => b.setAttribute('aria-pressed', String(id === viewId)));
-      colorBtns.forEach((b, id) => b.setAttribute('aria-pressed', String(id === wanted)));
-      setCaption(captionOf(view));
-      caption.setAttribute('aria-live', cycling ? 'off' : 'polite');
-      toggleText.textContent = cycling ? cfg.pause : cfg.play;
-      toggle.classList.toggle('is-paused', !cycling);
-    }
-
-    /* A new caption fades the old one out, then fades in (CSS .is-out) */
-    function setCaption(text) {
-      if (caption.dataset.text === text) return;
-      const first = caption.dataset.text == null;
-      caption.dataset.text = text;
-      clearTimeout(capTimer);
-      if (first || REDUCED) { caption.classList.remove('is-out'); caption.replaceChildren(...keepNames(text)); return; }
-      caption.classList.add('is-out');
-      capTimer = setTimeout(() => {
-        caption.replaceChildren(...keepNames(caption.dataset.text));
-        caption.classList.remove('is-out');
-      }, 180);
-    }
-
-    async function show(id) {
-      viewId = id;
-      refresh();
-      const view = findView(id);
-      const key = keyOf(view);
-      const token = ++seq;
-      // A fade still running finishes first (both pictures are showing until
-      // it does), so a click in the middle of one never makes a picture jump.
-      // Only the last of a quick run of clicks is shown.
-      const wait = fadeUntil - performance.now();
-      if (wait > 0) {
-        await new Promise((r) => setTimeout(r, wait));
-        if (token !== seq) return;
+  /* Views and colors */
+  const viewBtns = new Map();
+  const viewRow = el('div', { class: 'lay-views', role: 'group', 'aria-labelledby': titleId });
+  box.views.forEach((v) => {
+    const b = el('button', { type: 'button', class: 'lay-chip', 'aria-pressed': 'false', text: v.label });
+    b.addEventListener('click', () => { hold(); show(v.id); });
+    b.addEventListener('pointerenter', () => preload(keyOf(v)));
+    viewBtns.set(v.id, b);
+    viewRow.append(b);
+  });
+  const colorBtns = new Map();
+  let colorRow = null, note = null, noteTimer = 0;
+  if (hasSwitch) {
+    const labelId = nextId('lay-colors');
+    const noteId = nextId('lay-note');
+    note = el('span', { class: 'lay-note', id: noteId, role: 'tooltip', text: box.disabledNote || '' });
+    const seg = el('div', { class: 'gs-seg' });
+    colorRow = el('div', { class: 'lay-colors', role: 'group', 'aria-labelledby': labelId },
+      el('span', { class: 'lay-colors-label', id: labelId, text: box.variantLabel }), seg, note);
+    const showNote = (b, on) => {
+      clearTimeout(noteTimer);
+      if (on && b.getAttribute('aria-disabled') === 'true') {
+        note.style.left = `${b.offsetLeft + b.offsetWidth / 2}px`;
+        note.classList.add('is-on');
+      } else {
+        note.classList.remove('is-on');
       }
-      const cur = imgs.find((i) => i.classList.contains('is-on')) || imgs[1];
-      const next = imgs.find((i) => i !== cur);
-      if (cur.dataset.key === key) { cur.alt = view.alt; return; }
-      // The old picture under the last fade is hidden by now. Let it go
-      // before it gets the new picture.
-      if (next.classList.contains('is-prev')) { clearTimeout(prevTimer); next.classList.remove('is-prev'); }
-      stage.setAttribute('aria-busy', 'true');
-      next.dataset.key = key;
-      next.sizes = SIZES;
-      next.srcset = srcset(key);
-      next.src = fileUrl(key, box.widths.at(-1));
-      next.alt = view.alt;
-      try { await next.decode(); } catch (e) { /* show it anyway */ }
-      if (token !== seq) return;      // a newer step or click won
-      // The old picture stays fully shown under the new one while it fades
-      // in from nothing, and is let go once the fade is over
-      clearTimeout(prevTimer);
-      next.style.transition = 'none';
-      next.classList.remove('is-on', 'is-prev');
-      void next.offsetWidth;          // start the fade from opacity 0
-      next.style.transition = '';
-      cur.classList.add('is-prev');
-      cur.classList.remove('is-on');
-      next.classList.add('is-on');
-      next.removeAttribute('aria-hidden');
-      cur.setAttribute('aria-hidden', 'true');
-      cur.alt = '';
-      prevTimer = setTimeout(() => cur.classList.remove('is-prev'), REDUCED ? 0 : FADE_MS + 50);
-      fadeUntil = performance.now() + (REDUCED ? 0 : FADE_MS + 60);
-      stage.setAttribute('aria-busy', 'false');
-    }
-
-    toggle.addEventListener('click', () => {
-      cycling = !cycling;
-      // Play shows the next view at once, so skip a beat that comes too
-      // soon after it, or two views would flash by
-      if (cycling) { hovered = false; keyed = false; warm(); step(); quietUntil = performance.now() + cfg.every * 0.6; }
-      refresh();
+    };
+    box.variants.forEach((v) => {
+      const b = el('button', { type: 'button', class: 'gs-seg-btn', 'aria-pressed': 'false', text: v.label });
+      b.addEventListener('click', (e) => {
+        if (b.getAttribute('aria-disabled') === 'true') {
+          // a tap shows the note for a moment (a mouse already shows it)
+          showNote(b, true);
+          if (e.pointerType !== 'mouse') noteTimer = setTimeout(() => showNote(b, false), 2600);
+          return;
+        }
+        hold();
+        wanted = v.id;
+        show(viewId);
+      });
+      b.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') showNote(b, true); });
+      b.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') showNote(b, false); });
+      b.addEventListener('focus', () => { if (b.matches(':focus-visible')) showNote(b, true); });
+      b.addEventListener('blur', () => showNote(b, false));
+      colorBtns.set(v.id, b);
+      seg.append(b);
     });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') showNote(null, false); });
+  }
 
-    function step() {
-      const i = box.views.findIndex((v) => v.id === viewId);
-      show(box.views[(i + 1) % box.views.length].id);
+  const boxEl = el('div', { class: 'lay-box', role: 'group', 'aria-labelledby': titleId },
+    el('h4', { class: 'lay-title', id: titleId, text: box.label }),
+    stage, viewRow, colorRow);
+  row.append(boxEl);
+
+  function refresh() {
+    const view = findView(viewId);
+    const shown = variantOf(view);
+    viewBtns.forEach((b, id) => b.setAttribute('aria-pressed', String(id === viewId)));
+    colorBtns.forEach((b, id) => {
+      const off = !view.images[id];
+      b.setAttribute('aria-pressed', String(id === shown));
+      if (off) {
+        b.setAttribute('aria-disabled', 'true');
+        if (note) b.setAttribute('aria-describedby', note.id);
+      } else {
+        b.removeAttribute('aria-disabled');
+        b.removeAttribute('aria-describedby');
+      }
+    });
+    // the note goes once its button is back on
+    if (note && note.classList.contains('is-on') && ![...colorBtns.values()].some((b) => b.getAttribute('aria-disabled') === 'true' && (b.matches(':hover') || b.matches(':focus-visible')))) note.classList.remove('is-on');
+  }
+
+  /* Loading ahead: one decoded copy per picture, kept while the page is open */
+  const decoded = new Map();
+  function preload(key, sharp = hiRes) {
+    if (!key) return Promise.resolve(false);
+    const s = sourceOf(key, sharp);
+    const id = s.sharp ? s.src : `${key}@${s.srcset}`;
+    if (!decoded.has(id)) {
+      const i = new Image();
+      setSource(i, s);
+      decoded.set(id, i.decode().then(() => true, () => { decoded.delete(id); return false; }));
     }
+    return decoded.get(id);
+  }
 
-    /* First picture: lazy, like any image below the fold */
-    const v0 = findView(viewId);
-    const k0 = keyOf(v0);
-    imgs[0].loading = 'lazy';         // set before the source, so the browser never starts it early
-    Object.assign(imgs[0], { sizes: SIZES, srcset: srcset(k0), src: fileUrl(k0, box.widths.at(-1)), alt: v0.alt });
-    imgs[0].dataset.key = k0;
-    imgs[0].classList.add('is-on');
-    imgs[1].setAttribute('aria-hidden', 'true');
+  const SETTLE_MS = 60;            // margin after a fade before its under picture is let go
+  let seq = 0, prevTimer = 0, fadeUntil = 0;
+  async function show(id) {
+    viewId = id;
     refresh();
+    const view = findView(id);
+    const key = keyOf(view);
+    const token = ++seq;
+    // A fade still running finishes first (both pictures are showing until
+    // it does), so a click in the middle of one never makes a picture jump.
+    // The CSS fade can end a frame or so after fadeUntil, so wait a little
+    // past it. Only the last of a quick run of clicks is shown.
+    const wait = fadeUntil + SETTLE_MS - performance.now();
+    if (wait > 0) {
+      await new Promise((r) => setTimeout(r, wait));
+      if (token !== seq) return;
+    }
+    const cur = imgs.find((i) => i.classList.contains('is-on')) || imgs[1];
+    const next = imgs.find((i) => i !== cur);
+    if (cur.dataset.key === key) { cur.alt = view.alt; plan(); return; }
+    // The old picture under the last fade is hidden by now. Let it go
+    // before it gets the new picture.
+    if (next.classList.contains('is-prev')) { clearTimeout(prevTimer); next.classList.remove('is-prev'); }
+    stage.setAttribute('aria-busy', 'true');
+    let s = sourceOf(key);
+    // A sharper copy that can't load (a view shown again without one) falls back to the usual one
+    if (s.sharp && !(await preload(key, true))) s = sourceOf(key, false);
+    if (token !== seq) return;
+    next.dataset.key = key;
+    setSource(next, s);
+    next.alt = view.alt;
+    try { await next.decode(); } catch (e) { /* show it anyway */ }
+    if (token !== seq) return;      // a newer step or click won
+    // The old picture stays fully shown under the new one while it fades
+    // in from nothing, and is let go once the fade is over
+    clearTimeout(prevTimer);
+    next.style.transition = 'none';
+    next.classList.remove('is-on', 'is-prev');
+    void next.offsetWidth;          // start the fade from opacity 0
+    next.style.transition = '';
+    cur.classList.add('is-prev');
+    cur.classList.remove('is-on');
+    next.classList.add('is-on');
+    next.removeAttribute('aria-hidden');
+    cur.setAttribute('aria-hidden', 'true');
+    cur.alt = '';
+    const fade = REDUCED ? 0 : FADE_MS;
+    prevTimer = setTimeout(() => cur.classList.remove('is-prev'), fade + SETTLE_MS);
+    fadeUntil = performance.now() + fade;
+    stage.setAttribute('aria-busy', 'false');
+    tell('lay-swap', { key, fadeUntil });
+    plan();
+  }
 
-    /* Wait while the mouse is over the box (a real mouse, not a tap) or the
-       keyboard is on a view or color button. The Pause and Play button
-       itself doesn't count, so Play always works. */
-    const boxEl = stage.parentElement;
-    boxEl.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') hovered = true; });
-    boxEl.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') hovered = false; });
-    boxEl.addEventListener('focusin', (e) => { keyed = e.target !== toggle && e.target.matches(':focus-visible'); });
-    boxEl.addEventListener('focusout', (e) => { if (!boxEl.contains(e.relatedTarget)) keyed = false; });
+  /* ── The timer ──
+     Usually the next step comes cfg.hold ms after the fade on screen ends.
+     After a click, zoom or pan (held) it comes cfg.resumeAfter seconds after
+     that, whatever fades run meanwhile. After a pause both start over:
+     a full wait from the moment the pause ends. */
+  let timer = 0, held = false, heldUntil = 0, firstShown = false, wasPaused = true;
+  let onScreen = false, hovered = false, keyed = false, zoomed = false, busyHand = false;
+  const paused = () => REDUCED || !firstShown || !onScreen || document.hidden || hovered || keyed || zoomed || busyHand;
+  const tell = (type, detail) => stage.dispatchEvent(new CustomEvent(type, { detail }));   // for the checks
+  function plan() {
+    clearTimeout(timer);
+    timer = 0;
+    if (paused()) return;
+    const now = performance.now();
+    const fading = Math.max(0, fadeUntil - now);
+    const delay = held ? Math.max(fading, heldUntil - now) : fading + cfg.hold;
+    timer = setTimeout(stepOn, delay);
+    tell('lay-plan', { at: now, delay, held });
+    preload(keyOf(nextOf(viewId)));
+  }
+  function stepOn() {
+    timer = 0;
+    if (paused()) return;
+    held = false;
+    show(nextOf(viewId).id);
+  }
+  /* A pause clears the timer, and the end of one starts a full wait */
+  function update() {
+    if (paused()) {
+      if (!wasPaused) tell('lay-pause', { at: performance.now(), paused: true });
+      wasPaused = true;
+      clearTimeout(timer);
+      timer = 0;
+    } else if (!timer) {
+      if (wasPaused) {
+        wasPaused = false;
+        if (held) heldUntil = performance.now() + cfg.resumeAfter * 1000;
+        tell('lay-pause', { at: performance.now(), paused: false });
+      }
+      plan();
+    }
+  }
+  /* A click, zoom or pan: hold this view, resumeAfter seconds from now */
+  function hold() {
+    held = true;
+    heldUntil = performance.now() + cfg.resumeAfter * 1000;
+    clearTimeout(timer);
+    timer = 0;
+    update();
+  }
 
-    boxes.push({
-      el: stage,
-      tick() { if (cycling && ready && onScreen && !hovered && !keyed && performance.now() >= quietUntil) step(); },
-      seen(on) {
-        onScreen = on;
-        if (on && !ready && cycling) warm();
-      },
+  /* First picture: lazy, like any image below the fold */
+  const v0 = findView(viewId);
+  const k0 = keyOf(v0);
+  imgs[0].loading = 'lazy';         // set before the source, so the browser never starts it early
+  setSource(imgs[0], sourceOf(k0));
+  imgs[0].alt = v0.alt;
+  imgs[0].dataset.key = k0;
+  imgs[0].classList.add('is-on');
+  imgs[1].setAttribute('aria-hidden', 'true');
+  refresh();
+  // The box starts stepping once its first picture is on screen
+  const firstReady = () => { firstShown = true; update(); };
+  if (imgs[0].complete && imgs[0].naturalWidth) firstReady();
+  else {
+    imgs[0].addEventListener('load', () => imgs[0].decode().catch(() => {}).then(firstReady), { once: true });
+    imgs[0].addEventListener('error', firstReady, { once: true });
+  }
+
+  /* Wait while the mouse is over the box (a real mouse, not a tap) or the
+     keyboard is anywhere in it */
+  boxEl.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') { hovered = true; update(); } });
+  boxEl.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') { hovered = false; update(); } });
+  boxEl.addEventListener('focusin', (e) => { keyed = e.target.matches(':focus-visible'); update(); });
+  boxEl.addEventListener('focusout', (e) => { if (!boxEl.contains(e.relatedTarget)) { keyed = false; update(); } });
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver((entries) => {
+      onScreen = entries[entries.length - 1].isIntersecting;
+      update();
+    }).observe(stage);
+  } else {
+    onScreen = true;
+  }
+  document.addEventListener('visibilitychange', update);
+
+  /* ── Zoom ──
+     Like the 3D board: a trackpad pinch (the browser sends it as the wheel
+     with Ctrl held), Ctrl and the mouse wheel, Safari's own pinch or two
+     fingers on a touch screen zoom toward the point under them, a drag pans
+     (a mouse, or one finger once zoomed in), and a double-click, a double
+     tap or Reset view goes back to the whole board. The + and - buttons
+     zoom on the middle. The wheel alone still scrolls the page and shows a
+     hint now and then. While zoomed in, a sideways two-finger swipe on a
+     trackpad pans too, instead of switching views. The first zoom swaps in
+     the sharper copies, so the board stays crisp up close. The pan layer
+     moves and scales (transform), so zooming never changes the page's
+     layout. scale goes from 1 to z.max, and fx, fy are the layer's offset
+     as a share of the stage's size, so a resize keeps the same spot. */
+  let scale = 1, fx = 0, fy = 0;
+  const size = () => [stage.clientWidth, stage.clientHeight];
+  function place(ease = false) {
+    const [W, H] = size();
+    scale = Math.min(z.max, Math.max(1, scale));
+    fx = Math.min(0, Math.max(1 - scale, fx));
+    fy = Math.min(0, Math.max(1 - scale, fy));
+    pan.classList.toggle('is-easing', ease && !REDUCED);
+    pan.style.transform = scale === 1 ? '' : `translate(${(fx * W).toFixed(2)}px, ${(fy * H).toFixed(2)}px) scale(${scale.toFixed(4)})`;
+    const was = zoomed;
+    zoomed = scale > 1.001;
+    stage.classList.toggle('is-zoomed', zoomed);
+    reset.hidden = !zoomed;
+    zoomOut.setAttribute('aria-disabled', String(!zoomed));
+    zoomIn.setAttribute('aria-disabled', String(scale >= z.max - 1e-3));
+    if (zoomed && !hiRes) sharpen();
+    if (was !== zoomed) {
+      if (!zoomed) hold();        // back to the whole board: hold the view, then carry on
+      else update();
+    }
+  }
+  /* Zoom by f around a point given in px from the stage's top left (the
+     middle if none) */
+  function zoomAt(f, px, py, ease = false) {
+    const [W, H] = size();
+    const cx = px ?? W / 2, cy = py ?? H / 2;
+    const s = Math.min(z.max, Math.max(1, scale * f));
+    const k = s / scale;
+    fx = (cx - (cx - fx * W) * k) / W;
+    fy = (cy - (cy - fy * H) * k) / H;
+    scale = s;
+    place(ease);
+    if (!zoomed) hold();
+  }
+  function panBy(dx, dy) {
+    const [W, H] = size();
+    fx += dx / W;
+    fy += dy / H;
+    place();
+  }
+  function resetZoom() {
+    scale = 1; fx = 0; fy = 0;
+    place(true);
+  }
+  /* The sharper copy of the picture on screen, swapped in once it is
+     decoded (it is the same picture, so nothing visibly changes but the
+     detail), then every later view uses them too */
+  function sharpen() {
+    hiRes = true;
+    const cur = imgs.find((i) => i.classList.contains('is-on'));
+    const key = cur && cur.dataset.key;
+    if (!key) return;
+    preload(key, true).then((ok) => {
+      if (ok && cur.dataset.key === key && cur.classList.contains('is-on')) setSource(cur, sourceOf(key, true));
     });
+  }
+  const local = (e) => { const r = stage.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+
+  zoomIn.addEventListener('click', () => { if (zoomIn.getAttribute('aria-disabled') !== 'true') zoomAt(z.button, null, null, true); });
+  zoomOut.addEventListener('click', () => { if (zoomOut.getAttribute('aria-disabled') !== 'true') zoomAt(1 / z.button, null, null, true); });
+  reset.addEventListener('click', () => { resetZoom(); hold(); });
+  stage.addEventListener('dblclick', (e) => { if (zoomed && !e.target.closest('button')) { resetZoom(); hold(); } });
+
+  /* The wheel. A gesture is a run of wheel events with no gap over 250 ms,
+     and its start decides what it is (see the 3D board's wheel above):
+     Ctrl held is a zoom, a sideways swipe while zoomed in is a pan, and
+     anything else scrolls the page (with the hint now and then). */
+  let gAt = -1e9, gKind = '', hintAt = -1e9, hintTimer = 0;
+  stage.addEventListener('wheel', (e) => {
+    const now = e.timeStamp || performance.now();
+    if (now - gAt > 250) gKind = '';
+    gAt = now;
+    if (!gKind && (e.deltaX || e.deltaY || e.ctrlKey)) {
+      gKind = e.ctrlKey ? 'zoom' : zoomed && Math.abs(e.deltaX) > 2 * Math.abs(e.deltaY) ? 'pan' : 'page';
+    }
+    const k = e.deltaMode === 1 ? 18 : e.deltaMode === 2 ? 400 : 1;
+    if (gKind === 'zoom' || e.ctrlKey) {
+      e.preventDefault();                  // not the browser's own page zoom
+      const d = e.deltaY * k;
+      // The same steps as the 3D board: a pinch's small steps zoom by exactly
+      // that much, and a mouse wheel's notch by z.notch, up to 3 at once
+      const cap = 100 * Math.log(z.notch);
+      const f = Math.abs(d) < cap ? Math.exp(-d / 100)
+        : Math.pow(z.notch, -Math.sign(d) * Math.min(3, Math.max(1, Math.round(Math.abs(d) / 100))));
+      const [x, y] = local(e);
+      zoomAt(f, x, y);
+      return;
+    }
+    if (gKind === 'pan') {
+      e.preventDefault();
+      panBy(-e.deltaX * k, -e.deltaY * k);
+      return;
+    }
+    // The page scrolls. Say how to zoom, now and then.
+    if (performance.now() - hintAt > z.hintEvery * 1000) {
+      hintAt = performance.now();
+      hint.classList.add('is-on');
+      clearTimeout(hintTimer);
+      hintTimer = setTimeout(() => hint.classList.remove('is-on'), 1800);
+    }
+  }, { passive: false });
+  // Safari on a Mac pinches with its own gesture events
+  let gScale = 1;
+  stage.addEventListener('gesturestart', (e) => { e.preventDefault(); gScale = 1; });
+  stage.addEventListener('gesturechange', (e) => {
+    e.preventDefault();
+    const [x, y] = local(e);
+    zoomAt(e.scale / gScale, x, y);
+    gScale = e.scale;
   });
 
-  /* One beat for both boxes, only while the page is showing */
-  let timer = 0;
-  const beat = () => {
-    const want = !document.hidden;
-    if (want && !timer) timer = setInterval(() => boxes.forEach((b) => b.tick()), cfg.every);
-    if (!want && timer) { clearInterval(timer); timer = 0; }
+  /* A mouse drag pans while zoomed in */
+  let drag = null;
+  stage.addEventListener('pointerdown', (e) => {
+    if (e.pointerType !== 'mouse' || e.button !== 0 || !zoomed || e.target.closest('button')) return;
+    drag = { id: e.pointerId, x: e.clientX, y: e.clientY };
+    stage.setPointerCapture(e.pointerId);
+    stage.classList.add('is-dragging');
+    busyHand = true;
+    e.preventDefault();
+  });
+  stage.addEventListener('pointermove', (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    panBy(e.clientX - drag.x, e.clientY - drag.y);
+    drag.x = e.clientX;
+    drag.y = e.clientY;
+  });
+  const endDrag = (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    drag = null;
+    stage.classList.remove('is-dragging');
+    busyHand = false;
+    hold();
   };
-  if ('IntersectionObserver' in window) {
-    const io = new IntersectionObserver((entries) => {
-      entries.forEach((e) => boxes.find((b) => b.el === e.target)?.seen(e.isIntersecting));
-    }, { rootMargin: '0px 0px 200px 0px' });
-    boxes.forEach((b) => io.observe(b.el));
-  } else {
-    boxes.forEach((b) => b.seen(true));
-  }
-  document.addEventListener('visibilitychange', beat);
-  beat();
+  stage.addEventListener('pointerup', endDrag);
+  stage.addEventListener('pointercancel', endDrag);
+
+  /* Touch: two fingers pinch (and move the picture with them), one finger
+     pans once zoomed in, and a double tap goes back to the whole board. Not
+     zoomed in, one finger scrolls the page as usual (touch-action pan-y in
+     the CSS, none once zoomed in). */
+  let touch = null, lastTap = null;
+  const two = (t) => {
+    const [a, b] = [t[0], t[1]];
+    const r = stage.getBoundingClientRect();
+    return { d: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY), x: (a.clientX + b.clientX) / 2 - r.left, y: (a.clientY + b.clientY) / 2 - r.top };
+  };
+  stage.addEventListener('touchstart', (e) => {
+    if (e.target.closest('button')) return;
+    if (e.touches.length >= 2) {
+      touch = { kind: 'pinch', ...two(e.touches) };
+      busyHand = true;
+      update();
+      e.preventDefault();
+    } else if (e.touches.length === 1) {
+      const t = e.touches[0];
+      touch = { kind: zoomed ? 'pan' : 'tap', x: t.clientX, y: t.clientY, at: e.timeStamp, moved: false };
+      if (zoomed) { busyHand = true; update(); }
+    }
+  }, { passive: false });
+  stage.addEventListener('touchmove', (e) => {
+    if (!touch) return;
+    if (touch.kind === 'pinch' && e.touches.length >= 2) {
+      if (e.cancelable) e.preventDefault();
+      const p = two(e.touches);
+      zoomAt(p.d / touch.d, p.x, p.y);
+      panBy(p.x - touch.x, p.y - touch.y);
+      Object.assign(touch, p);
+    } else if (e.touches.length === 1) {
+      const t = e.touches[0];
+      if (Math.hypot(t.clientX - touch.x, t.clientY - touch.y) > 8) touch.moved = true;
+      if (touch.kind === 'pan' || (touch.kind === 'pinch' && zoomed)) {
+        if (e.cancelable) e.preventDefault();
+        if (touch.kind === 'pinch') { touch = { kind: 'pan', x: t.clientX, y: t.clientY, moved: true }; return; }
+        panBy(t.clientX - touch.x, t.clientY - touch.y);
+        touch.x = t.clientX;
+        touch.y = t.clientY;
+      }
+    }
+  }, { passive: false });
+  stage.addEventListener('touchend', (e) => {
+    if (!touch) return;
+    if (e.touches.length === 1 && touch.kind === 'pinch') {
+      // one finger left on the picture: it carries on panning from where it is
+      const t = e.touches[0];
+      touch = { kind: zoomed ? 'pan' : 'none', x: t.clientX, y: t.clientY, moved: true };
+      return;
+    }
+    if (e.touches.length) return;
+    const was = touch;
+    touch = null;
+    if (busyHand) { busyHand = false; hold(); }
+    // A double tap: two short taps close together
+    if ((was.kind === 'tap' || was.kind === 'pan') && !was.moved && e.timeStamp - was.at < 300) {
+      const t = e.changedTouches[0];
+      if (lastTap && e.timeStamp - lastTap.at < 320 && Math.hypot(t.clientX - lastTap.x, t.clientY - lastTap.y) < 30) {
+        lastTap = null;
+        if (zoomed) { e.preventDefault(); resetZoom(); hold(); }
+      } else {
+        lastTap = { at: e.timeStamp, x: t.clientX, y: t.clientY };
+      }
+    }
+  });
+  stage.addEventListener('touchcancel', () => {
+    touch = null;
+    if (busyHand) { busyHand = false; hold(); }
+  });
+  window.addEventListener('resize', () => place());
 }
 spots('layout').forEach((n) => buildLayout(n, MANTA.layout));
 
 /* ── Parts list ───────────────────────────────────────────────
-   One table per group. On phones the rows stack (part and count on one line,
-   what it does under it) and every group after the first folds away behind a
-   "Show all parts" button. On wider screens the button is hidden and every
-   group shows. */
+   One short list per group: the part's job and its part number on each
+   row. Hovering over a row (a mouse), tapping it, or giving it keyboard
+   focus shows a small note under it with what the part is and what it does
+   here. A tap outside it or Escape closes the note. Each row is a button,
+   so the keyboard reaches it, and a screen reader hears the note as its
+   description. Only one note shows at a time. */
 spots('parts').forEach((n) => {
   const p = MANTA.parts;
-  const moreIds = [];
-  const groups = p.groups.map((g, gi) => {
-    const id = nextId('parts-group');
-    if (gi > 0) moreIds.push(id);
-    const titleId = nextId('parts-title');
-    const head = el('tr', {}, el('th', { scope: 'col', text: 'Part' }), el('th', { scope: 'col', text: 'Qty' }), el('th', { scope: 'col', text: 'What it does' }));
-    const rows = g.rows.map((r) => el('tr', {},
-      el('th', { scope: 'row', class: 'parts-part', text: r.part }),
-      el('td', { class: 'parts-qty', 'data-label': 'Qty', text: String(r.qty) }),
-      el('td', { class: 'parts-what' }, ...keepNames(r.what))));
-    return el('div', { class: 'parts-group' + (gi > 0 ? ' parts-group--more' : ''), id },
-      el('h4', { class: 'parts-group-title', id: titleId, text: g.label }),
-      el('table', { class: 'parts-table', 'aria-labelledby': titleId }, el('thead', {}, head), el('tbody', {}, ...rows)));
-  });
-  const wrap = el('div', { class: 'parts is-collapsed' }, ...groups);
-  const kids = [p.intro ? el('p', { class: 'gs-sub-intro', text: p.intro }) : null, wrap];
-  if (moreIds.length) {
-    const btn = el('button', { type: 'button', class: 'parts-toggle', 'aria-expanded': 'false', 'aria-controls': moreIds.join(' '), text: p.showAll });
-    btn.addEventListener('click', () => {
-      const before = btn.getBoundingClientRect().top;
-      const open = wrap.classList.toggle('is-collapsed') === false;
-      btn.setAttribute('aria-expanded', String(open));
-      btn.textContent = open ? p.showFewer : p.showAll;
-      // Folding the list away pulls the button up past the top of the window,
-      // so keep it where it was on screen instead of leaving the reader in the
-      // footer. ('instant': the site's CSS makes other scrolls smooth.)
-      if (!open) window.scrollBy({ top: btn.getBoundingClientRect().top - before, behavior: 'instant' });
-    });
-    kids.push(btn);
+  const rows = [];
+  let open = null, pinned = null;
+  function setOpen(r) {
+    if (open && open !== r) open.li.classList.remove('is-open');
+    open = r;
+    if (!r) return;
+    r.li.classList.add('is-open');
+    // keep the note inside the window on narrow screens
+    r.note.style.removeProperty('--shift');
+    const box = r.note.getBoundingClientRect();
+    const over = box.right - (document.documentElement.clientWidth - 12);
+    if (over > 0) r.note.style.setProperty('--shift', `${-Math.ceil(over)}px`);
   }
-  n.replaceChildren(...kids.filter(Boolean));
+  const close = (r) => { if (open === r) { r.li.classList.remove('is-open'); open = null; } };
+  const groups = p.groups.map((g) => {
+    const titleId = nextId('parts-title');
+    const items = g.rows.map((row) => {
+      const noteId = nextId('parts-note');
+      const btn = el('button', { type: 'button', class: 'parts-btn', 'aria-describedby': noteId },
+        el('span', { class: 'parts-job', text: row.job }),
+        el('span', { class: 'parts-num' }, ...keepNames(row.part)));
+      const note = el('span', { class: 'parts-note', id: noteId, role: 'tooltip' }, ...keepNames(row.what));
+      const li = el('li', { class: 'parts-row' }, btn, note);
+      const r = { li, btn, note };
+      rows.push(r);
+      li.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') setOpen(r); });
+      li.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse' && pinned !== r && document.activeElement !== btn) close(r); });
+      btn.addEventListener('click', () => {
+        // a tap (or a click) keeps the note open until a tap elsewhere; again closes it
+        if (pinned === r) { pinned = null; close(r); } else { pinned = r; setOpen(r); }
+      });
+      btn.addEventListener('focus', () => { if (btn.matches(':focus-visible')) setOpen(r); });
+      btn.addEventListener('blur', () => { if (pinned !== r && !li.matches(':hover')) close(r); });
+      return li;
+    });
+    return el('div', { class: 'parts-group' },
+      el('h4', { class: 'parts-group-title', id: titleId, text: g.label }),
+      el('ul', { class: 'parts-list', 'aria-labelledby': titleId }, ...items));
+  });
+  document.addEventListener('pointerdown', (e) => {
+    if (open && !open.li.contains(e.target)) { pinned = null; close(open); }
+  }, true);
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && open) { pinned = null; close(open); }
+  });
+  window.addEventListener('resize', () => { if (open) setOpen(open); });
+  n.replaceChildren(el('div', { class: 'parts' }, ...groups));
 });

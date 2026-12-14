@@ -316,7 +316,8 @@
      does nothing, even where the new view puts the 3D board under the
      pointer (this listener runs first, on the way down, and keeps the
      events from it). A gesture that starts with Ctrl (a pinch), on the 3D
-     board (where a swipe turns the board, js/manta.js) or on something
+     board (where a swipe turns the board, js/manta.js), on a zoomed-in
+     layout picture (where it pans the picture) or on something
      that scrolls sideways is left alone to the end. While a view to the left is open, the
      page also has overscroll-behavior-x: none (html.gs-swipe-left), in case
      the browser starts its Back swipe before the page can claim it. */
@@ -331,7 +332,7 @@
     const now = e.timeStamp || performance.now();
     if (now - wAt > GAP_MS) { wx = 0; wy = 0; kind = ''; used = false; }
     wAt = now;
-    if (!kind && (e.ctrlKey || e.target.closest('model-viewer, .gs-board-viewer, input, textarea, select') || scrollsSideways(e.target))) kind = 'other';
+    if (!kind && (e.ctrlKey || e.target.closest('model-viewer, .gs-board-viewer, .lay-stage.is-zoomed, input, textarea, select') || scrollsSideways(e.target))) kind = 'other';
     if (kind === 'other') return;
     const k = e.deltaMode === 1 ? 18 : 1;
     wx += e.deltaX * k;

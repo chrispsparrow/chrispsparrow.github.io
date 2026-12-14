@@ -3,8 +3,9 @@
    Everything about the Manta ground station that shows on the site and comes
    from JavaScript lives here: the 3D model and its camera, the home page card
    bullets, the ground station page's project overview (text, system diagram
-   and status line), the board section's intro, the 3D board's orbit and
-   views, the layout pictures (layers and nets) and the parts list.
+   and status lines), the board section's intro, the 3D board's orbit and
+   views, the layout pictures (layers and nets, with their zoom) and the
+   parts list.
 
    The page code (js/manta.js for the text, diagram, 3D board controls,
    layout pictures and parts, and js/board-viewers.js for the 3D board)
@@ -116,10 +117,8 @@ export const MANTA = {
          mouse is over the board or the keyboard is on it. A drag, a swipe, a
          zoom, an arrow key or Orbit picked while it runs stop the orbit until
          Orbit is picked. Coming back to the Electronics view from System
-         starts it at once. Never by itself under reduced motion.
-         resumeNote is added to a fixed view's caption ({s} is the number). */
+         starts it at once. Never by itself under reduced motion. */
       resumeAfter: 10,
-      resumeNote: 'The orbit starts again after {s} seconds.',
       /* The point the camera looks at moves down when it looks from above
          and up when it looks from below (lift in meters, times the cosine of
          phi), so the board stays in the middle of the box with its tall
@@ -200,25 +199,31 @@ export const MANTA = {
         mantaRemora: 'RS-485 cable',
       },
     },
-    /* One line for the whole project. placeholder: true puts a
-       data-placeholder attribute on it, as a reminder to rewrite it once the
-       board is ordered or built. Nothing shows differently. */
+    /* Where the project stands: a small heading, then one short line for
+       each side of the work, each with a small quiet label in front.
+       placeholder: true puts a data-placeholder attribute on it, as a
+       reminder to rewrite it once the boards are ordered or built. Nothing
+       shows differently. */
     status: {
       label: 'Where it stands',
-      text: 'Dogtooth and the Flight Console work today. The Manta board is routed but not ordered yet, and Remora comes next.',
+      lines: [
+        { label: 'Electrical', text: 'Manta PCB ready to order. Remora PCB in progress.' },
+        { label: 'Mechanical', text: 'Manta enclosure and Remora in design.' },
+      ],
       placeholder: true,
     },
   },
 
   /* ── Ground station page: the Manta board section (the navy band) ──── */
   board: {
-    title: 'The Manta board',
-    subtitle: 'Four-layer PCB, 154 by 130 mm',
-    /* Two short paragraphs: what the board does, then its shape, size and
-       power. The bus-level wiring shows in the Nets pictures. */
+    title: 'Custom Manta Printed Circuit Board',
+    subtitle: 'Four layers, 154 by 130 mm',
+    /* Three short paragraphs: what the board does, why it has its shape,
+       then its power. The bus-level wiring shows in the Nets pictures. */
     overview: [
       'This board sits inside Manta\'s box. Its 120 MHz SAMD51 runs the three LoRa radios on one shared SPI bus. It also drives the GPS and Bluetooth modules and a microSD card, and talks to the Remoras over RS-485.',
-      'The outline is a truncated triangle, a hexagon with three long edges and three short ones. It\'s about the size of a grilled cheese sandwich. Each radio sits on a short edge, right next to its antenna connector. The board runs on a 2S lithium-ion battery that charges from USB-C Power Delivery at up to 15 V.',
+      'The outline is a truncated triangle, about the size of your favorite grilled cheese sandwich. I designed it so each radio module sits on its own edge, right next to its antenna connector. That keeps the three radios far apart and each antenna trace short, so they interfere less with each other.',
+      'The board runs on a rechargeable 2S lithium-ion battery, or straight from USB-C.',
     ],
   },
 
@@ -228,40 +233,58 @@ export const MANTA = {
      (#001023, the background of the flat renders), in the pictures' own
      shape (size), so the whole board always shows. Every picture in a box
      is the same size with the board in the same place, so switching views
-     never moves the board.
+     never moves the board, zoomed in or not.
 
-     Each box steps through its views on its own, one view every 'every'
-     milliseconds, both on the same beat, while it is on screen. Picking a
-     view stops that box (the other one carries on), and the Play button on
-     its picture starts it again. A box also waits while the mouse is over
-     it or the keyboard is on its view or color buttons, so a picture and
-     its caption can be read. Under reduced motion neither starts by
-     itself.
+     Each box steps through its views on its own timer. A view stays up for
+     hold milliseconds after its fade-in has finished, while the next one
+     loads and decodes, so a step is never late. A box waits while the mouse
+     is over it, the keyboard is in it, it is zoomed in, it is off screen or
+     the tab is hidden, and when it carries on it waits a full hold again.
+     A click on a view or color button holds that view, and so does a zoom
+     or a pan: the box carries on resumeAfter seconds after the last one.
+     Under reduced motion neither box steps by itself.
 
      A view lists the variants it comes in (net or classic colors). The
-     Colors switch shows the colors the visitor picked, and a view that
-     doesn't come in them shows its own with the box's note after its
-     caption. A box where no view comes in more than one variant (Nets
-     today) has no switch. hidden: true keeps a view in the file without
-     showing it (its pictures are still on the site, so it can come back by
-     deleting that line). versions gives a picture's files a ?v= number:
-     bump it when you replace that picture, so browsers fetch the new one. */
+     Colors switch shows the colors on screen. A view that doesn't come in
+     the colors the visitor picked shows its own, and the other button is
+     turned off, with disabledNote on hover and keyboard focus. A box where
+     no view comes in more than one variant (Nets today) has no switch.
+     hidden: true keeps a view in the file without showing it (its pictures
+     are still on the site, so it can come back by deleting that line).
+     versions gives a picture's files a ?v= number: bump it when you replace
+     that picture, so browsers fetch the new one.
+
+     Zoom works like the 3D board's: a pinch, or Ctrl and the wheel, zooms
+     toward the pointer, a drag pans, and a double-click or the Reset button
+     goes back to the whole board. The wheel alone scrolls the page and shows
+     the hint. zoomWidth is the width of the sharper copies
+     (<key>-3200.webp, made from the full-size renders by
+     docs\website-mock\tools\build_web_images.py), loaded only once someone
+     zooms in. max is the closest zoom, button one press of + or -, and notch
+     one step of a mouse wheel. */
   layout: {
     heading: 'Board layout',
-    intro: 'Every picture here is drawn from the KiCad board file. Each box steps through its views until you pick one.',
     background: '#001023',
-    every: 1000,
-    /* The button on each picture. A screen reader also hears hiddenAfter,
-       with the box's label in place of {box}: "Pause the Layers views". */
-    pause: 'Pause', play: 'Play',
-    hiddenAfter: 'the {box} views',
+    hold: 2000,
+    resumeAfter: 10,
+    zoom: {
+      max: 5,
+      button: 1.5,
+      notch: 1.25,
+      label: 'Zoom',
+      in: 'Zoom in',
+      out: 'Zoom out',
+      reset: 'Reset view',
+      hint: 'Pinch or hold Ctrl and scroll to zoom',
+      hintEvery: 15,
+    },
     boxes: [
       {
         id: 'layers', label: 'Layers',
-        folder: 'assets/manta/board/', widths: [960, 1600], size: [1600, 1359],
+        folder: 'assets/manta/board/', widths: [960, 1600], zoomWidth: 3200, size: [1600, 1359],
         variantLabel: 'Colors',
         variants: [{ id: 'net', label: 'Net colors' }, { id: 'classic', label: 'Classic colors' }],
-        oneVariantNote: 'This view only comes in classic colors.',
+        disabledNote: 'This view only comes in classic colors.',
         /* The Everything pictures draw every trace over the pours, with a
            thin dark edge around the copper, so the back and inner traces
            show (build_web_images.py, COMPOSITES). Version 2 of every other
@@ -276,34 +299,27 @@ export const MANTA = {
         defaultView: 'everything', defaultVariant: 'net',
         views: [
           { id: 'everything', label: 'Everything', images: { net: 'everything-net', classic: 'everything-classic' },
-            caption: 'All four copper layers and both silkscreens, with every trace drawn over the pours.',
             alt: 'The whole Manta board layout seen from the top in KiCad, with every trace on all four copper layers drawn over the copper pours and both silkscreens.' },
           { id: 'traces', label: 'Traces only', images: { net: 'traces-net', classic: 'traces-classic' },
-            caption: 'All four copper layers with the pours and silkscreen hidden.',
             alt: 'The Manta board layout with the copper pours hidden, showing every trace on all four layers.' },
           { id: 'front', label: 'Front', images: { net: 'front-net', classic: 'front-classic' },
-            caption: 'Front copper and silkscreen only.',
             alt: 'The front side of the Manta board layout, front copper and front silkscreen only.' },
           { id: 'back', label: 'Back', images: { net: 'back-net', classic: 'back-classic' },
-            caption: 'The board flipped over, with the back copper on top.',
             alt: 'The Manta board layout flipped to show the back, with the back copper on top.' },
           { id: 'ground', label: 'Ground plane', images: { classic: 'ground-classic' },
-            caption: 'In1.Cu, one solid ground plane under the whole board.',
             alt: 'The Manta board layout with the inner ground plane highlighted and the other layers dimmed.' },
           { id: 'power', label: 'Power layer', images: { classic: 'power-classic' },
-            caption: 'In2.Cu, split into 3.3 V, 5 V and battery planes.',
             alt: 'The Manta board layout with the inner power layer highlighted, split into 3.3 volt, 5 volt and battery planes.' },
+          /* Hidden, so no zoom copies were made for these two */
           { id: 'copper', label: 'Copper only', hidden: true, images: { net: 'copper-net', classic: 'copper-classic' },
-            caption: 'All four copper layers with the pours filled and the silkscreen turned off.',
             alt: 'The Manta board layout with only the four copper layers and their pours showing.' },
           { id: 'silk', label: 'Silkscreen', hidden: true, images: { classic: 'silk-classic' },
-            caption: 'Front and back silkscreen only. The back art reads mirrored because it is seen from the top.',
             alt: 'Only the silkscreen of the Manta board, front and back, with the back art mirrored.' },
         ],
       },
       {
         id: 'nets', label: 'Nets',
-        folder: 'assets/manta/board/', widths: [960, 1600], size: [1600, 1359],
+        folder: 'assets/manta/board/', widths: [960, 1600], zoomWidth: 3200, size: [1600, 1359],
         variantLabel: 'Colors',
         variants: [{ id: 'classic', label: 'Classic colors' }],
         versions: {
@@ -313,22 +329,16 @@ export const MANTA = {
         defaultView: 'hl-radio', defaultVariant: 'classic',
         views: [
           { id: 'hl-radio', label: 'Radio SPI bus', images: { classic: 'hl-radio-classic' },
-            caption: 'The SPI bus the three radios share, plus each radio\'s control lines.',
             alt: 'The Manta board layout with the radio SPI bus and radio control lines highlighted.' },
           { id: 'hl-gpsbt', label: 'GPS and Bluetooth', images: { classic: 'hl-gpsbt-classic' },
-            caption: 'Two UARTs, one to the GPS module and one to the Bluetooth module.',
             alt: 'The Manta board layout with the GPS and Bluetooth UART lines highlighted.' },
           { id: 'hl-sd', label: 'microSD', images: { classic: 'hl-sd-classic' },
-            caption: 'The microSD card\'s own SPI bus.',
             alt: 'The Manta board layout with the microSD SPI lines highlighted.' },
           { id: 'hl-rs485', label: 'Remora bus', images: { classic: 'hl-rs485-classic' },
-            caption: 'The RS-485 bus out to the three Remora ports, plus each port\'s control lines.',
             alt: 'The Manta board layout with the Remora RS-485 bus highlighted.' },
           { id: 'hl-usb', label: 'USB-C', images: { classic: 'hl-usb-classic' },
-            caption: 'The USB-C data, CC and VBUS lines.',
             alt: 'The Manta board layout with the USB-C lines highlighted.' },
           { id: 'hl-power', label: 'Power rails', images: { classic: 'hl-power-classic' },
-            caption: 'The battery, USB, 5 V, 3.3 V and Remora power nets.',
             alt: 'The Manta board layout with the power nets highlighted.' },
         ],
       },
@@ -337,36 +347,34 @@ export const MANTA = {
 
   /* ── Parts list (part numbers are fine on the project page) ────────── */
   /* Checked against hardware\PARTS.md, hardware\MCU_PIN_PLAN.md and the
-     Value fields in the routed .kicad_pcb (2026-12-12, specs 2026-12-13).
-     Each row says what the part is in engineering terms, then what it does
-     here. intro is empty, and an empty intro is skipped. On phones the
-     second group folds away behind a button. */
+     Value fields in the routed .kicad_pcb (2026-12-12, specs 2026-12-13,
+     MCP1703A 2026-12-14). Each row is the part's job and its part number.
+     Hovering over a row, tapping it or giving it keyboard focus shows a
+     small note with what (what the part is and what it does here). A tap
+     outside it or Escape closes the note. */
   parts: {
     heading: 'Main parts',
-    intro: '',
-    showAll: 'Show all parts',
-    showFewer: 'Show fewer parts',
     groups: [
       {
         label: 'Radios and data',
         rows: [
-          { part: 'ATSAMD51N20A', qty: 1, what: '100-pin Arm Cortex-M4F MCU at 120 MHz, with 1 MB of flash.' },
-          { part: 'E22-900M30S', qty: 3, what: '1 W LoRa modules built on the SX1262, one per rocket.' },
-          { part: 'SAM-M10Q', qty: 1, what: 'GPS module with a patch antenna, for Manta\'s own position.' },
-          { part: 'E104-BT5005A', qty: 1, what: 'Bluetooth Low Energy module.' },
-          { part: 'THVD1450', qty: 1, what: 'Half-duplex RS-485 transceiver for the Remora bus.' },
-          { part: 'Hirose DM3AT', qty: 1, what: 'Push-push microSD socket on its own SPI bus.' },
+          { job: 'MCU', part: 'ATSAMD51N20A', what: '100-pin Arm Cortex-M4F MCU at 120 MHz, with 1 MB of flash.' },
+          { job: 'Radios', part: 'E22-900M30S', what: '1 W LoRa modules built on the SX1262, one per rocket.' },
+          { job: 'GPS', part: 'SAM-M10Q', what: 'GPS module with a patch antenna, for Manta\'s own position.' },
+          { job: 'Bluetooth', part: 'E104-BT5005A', what: 'Bluetooth Low Energy module.' },
+          { job: 'Remora bus', part: 'THVD1450', what: 'Half-duplex RS-485 transceiver for the Remora bus.' },
+          { job: 'microSD', part: 'Hirose DM3AT', what: 'Push-push microSD socket on its own SPI bus.' },
         ],
       },
       {
         label: 'Power',
         rows: [
-          { part: 'STUSB4500', qty: 1, what: 'USB-C Power Delivery sink controller for 15 V, 9 V or 5 V.' },
-          { part: 'BQ25798', qty: 1, what: 'Buck-boost charger for the 2S battery, with power path.' },
-          { part: 'MAX17263', qty: 1, what: 'Fuel gauge on a 10 mΩ sense resistor.' },
-          { part: 'TPS62933', qty: 2, what: '3 A synchronous buck converters for the 5 V and 3.3 V rails.' },
-          { part: 'MCP1703', qty: 1, what: 'Always-on 3.3 V LDO for the fuel gauge and GPS backup.' },
-          { part: 'TPS2595', qty: 3, what: 'eFuses with a 2.5 A current limit, one per Remora port.' },
+          { job: 'USB-C power', part: 'STUSB4500', what: 'USB-C Power Delivery sink controller for 15 V, 9 V or 5 V.' },
+          { job: 'Charger', part: 'BQ25798', what: 'Buck-boost charger for the 2S battery, with power path.' },
+          { job: 'Fuel gauge', part: 'MAX17263', what: 'Fuel gauge on a 10 mΩ sense resistor.' },
+          { job: 'Buck regulators', part: 'TPS62933', what: '3 A synchronous buck converters for the 5 V and 3.3 V rails.' },
+          { job: 'Low-dropout regulator', part: 'MCP1703A', what: 'Always-on 3.3 V supply that keeps the fuel gauge running.' },
+          { job: 'Remora power', part: 'TPS2595', what: 'eFuses with a 2.5 A current limit, one per Remora port.' },
         ],
       },
     ],
