@@ -163,12 +163,12 @@ export const MANTA = {
 
   /* ── Home page card (index.html, the dashed Ground Station card) ───── */
   homeCard: {
-    /* No part numbers on the home page */
+    /* Three short lines under the card's one sentence (in index.html): what
+       the ground station is made of. No part numbers on the home page. */
     bullets: [
-      'Three LoRa radios, so Manta can track up to 3 rockets at once',
-      'Streams data to a laptop or phone over Bluetooth and logs it to a microSD card',
-      'Runs on a battery that charges over USB-C, and powers up to three Remora trackers',
-      'Remora rides on Manta and aims a Yagi antenna at the rocket by comparing GPS positions',
+      'Custom Manta and Remora PCBs',
+      'Custom enclosure',
+      'Yagi antennas on azimuth-elevation mounts',
     ],
   },
 

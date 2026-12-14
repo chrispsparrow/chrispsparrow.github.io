@@ -35,7 +35,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Funnel+Sans:wght@400;500;600&family=Space+Grotesk:wght@700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=41">
+  <link rel="stylesheet" href="css/style.css?v=42">
 </head>
 <body>
   <script>if ('scrollRestoration' in history) history.scrollRestoration = 'manual'; window.scrollTo(0, 0);</script>
@@ -139,12 +139,12 @@
          together. It holds the text and three pictures: the Manta drawing, the
          Remora drawing and the spinning 3D Manta board, in one row with their
          captions lined up. On wide screens the text sits on the left and the
-         pictures on the right. Below 1200px the text goes on top, with the
-         bullets beside the title from 760px up. On phones
+         pictures on the right. Below 1200px the text goes on top. On phones
          the board gets its own row under the drawings. The row could still hold more
          cards later, and then it would scroll sideways when the visitor scrolls
          it (trackpad or Shift+wheel while over it).
-         The bullets, the board's model, poster and alt text come from
+         The text is one sentence and three short lines. The lines, the
+         board's model, poster and alt text come from
          js/manta-data.js (filled in by js/manta.js and js/board-viewers.js).
          The drawings are cropped web copies of assets/manta/manta-three-yagi.png
          and remora-pan-tilt.png, with the same #F3F1EC background as the page.
@@ -159,7 +159,7 @@
           <div class="soon-text">
             <p class="soon-status"><span class="soon-dot" aria-hidden="true"></span><span class="soon-codename">GROUND STATION</span>In progress</p>
             <h3 class="soon-title">Manta and Remora</h3>
-            <p class="soon-meta">AerospaceNU, project lead, started September 2026</p>
+            <p class="soon-meta soon-lead">I'm building the Northeastern University Launch Initiative's updated ground station for live rocket tracking.</p>
             <ul class="soon-list" data-manta="card-bullets"></ul>
             <p class="soon-link-row"><a class="soon-link" href="ground-station/">See the design</a></p>
           </div>
@@ -589,8 +589,8 @@
 
   <!-- 3D board viewers (Dogtooth and Manta): model-viewer, models and lighting.
        Manta text and bullets from js/manta-data.js. -->
-  <script type="module" src="js/board-viewers.js?v=22"></script>
-  <script type="module" src="js/manta.js?v=22"></script>
+  <script type="module" src="js/board-viewers.js?v=23"></script>
+  <script type="module" src="js/manta.js?v=23"></script>
   <script src="js/main.js?v=23"></script>
   <script src="js/fish-logo.js?v=2"></script>
   <script src="js/flight-replay.js?v=2"></script>
