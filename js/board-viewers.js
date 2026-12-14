@@ -15,7 +15,7 @@
    CDN at runtime. */
 import './vendor/model-viewer-4.3.1.min.js';
 import { applyLookToModelViewer, MANTA_LOOK } from './board-look.js?v=2';
-import { MANTA, siteUrl } from './manta-data.js?v=13';
+import { MANTA, siteUrl } from './manta-data.js?v=14';
 
 await customElements.whenDefined('model-viewer');
 const MV = customElements.get('model-viewer');
@@ -49,6 +49,15 @@ for (const mv of document.querySelectorAll('model-viewer[data-board]')) {
       dot.style.cssText = 'width:6px;height:6px;border-radius:6px;border:1px solid #fff;'
         + 'box-shadow:0 0 2px 1px rgba(0,0,0,0.8);pointer-events:none';
       mv.append(dot);
+    }
+    // The keyboard focus lands on model-viewer's inner element, which draws
+    // the browser's own dark focus ring over ours. Hide that one, so only the
+    // ring the site's CSS draws on the viewer (.kb-focus) shows.
+    if (mv.shadowRoot && !mv.shadowRoot.querySelector('style[data-site]')) {
+      const s = document.createElement('style');
+      s.dataset.site = '';
+      s.textContent = '.userInput:focus, .userInput:focus-visible { outline: none; }';
+      mv.shadowRoot.append(s);
     }
     applyLookToModelViewer(mv, MANTA_LOOK, siteUrl(MANTA.model.src));
   } else {

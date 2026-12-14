@@ -14,7 +14,7 @@
                         each stepping through its views
      parts              the grouped parts list
    ============================================================ */
-import { MANTA, siteUrl } from './manta-data.js?v=13';
+import { MANTA, siteUrl } from './manta-data.js?v=14';
 
 const REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -191,7 +191,10 @@ function build3d(fig, cfg) {
   function pick(id) {
     const v = cfg.views.find((x) => x.id === id);
     mv.setAttribute('field-of-view', cfg.fieldOfView);
-    if (!v.camera) {
+    if (!v.camera && mode === 'orbit') {
+      /* Orbit again while it runs: stop where it is */
+      mode = 'free';
+    } else if (!v.camera) {
       /* The orbit picks up where the board is: the same turn, and the moment
          of the swing at the same height, on its way down */
       if (loaded) {
@@ -325,7 +328,10 @@ spots('board-3d').forEach((fig) => build3d(fig, MANTA.model.page));
    Each box steps through its views on a shared beat while it is on screen
    and the tab is showing, once its pictures for the current colors have
    loaded. Picking a view stops that box only, and Play starts it again from
-   the next view. Under reduced motion nothing starts by itself. A new
+   the next view. A box also waits while the mouse is over it, or while the
+   keyboard is on one of its view or color buttons, so a picture and its
+   caption can be read. Pressing Play clears that wait, so Play always
+   starts it at once. Under reduced motion nothing starts by itself. A new
    picture loads into the hidden one of two stacked <img>s and fades in once
    it is decoded, so the box never goes blank and nothing moves.
 
@@ -354,6 +360,7 @@ function buildLayout(root, cfg) {
     let wanted = box.defaultVariant;
     let cycling = !REDUCED;
     let onScreen = false, ready = false, loadedKey = '', seq = 0;
+    let hovered = false, keyed = false, quietUntil = 0;
 
     const fileUrl = (key, w) => siteUrl(`${box.folder}${key}-${w}.webp${box.versions?.[key] ? `?v=${box.versions[key]}` : ''}`);
     const srcset = (key) => box.widths.map((w) => `${fileUrl(key, w)} ${w}w`).join(', ');
@@ -475,7 +482,9 @@ function buildLayout(root, cfg) {
 
     toggle.addEventListener('click', () => {
       cycling = !cycling;
-      if (cycling) { warm(); step(); }
+      // Play shows the next view at once, so skip a beat that comes too
+      // soon after it, or two views would flash by
+      if (cycling) { hovered = false; keyed = false; warm(); step(); quietUntil = performance.now() + cfg.every * 0.6; }
       refresh();
     });
 
@@ -494,9 +503,18 @@ function buildLayout(root, cfg) {
     imgs[1].setAttribute('aria-hidden', 'true');
     refresh();
 
+    /* Wait while the mouse is over the box (a real mouse, not a tap) or the
+       keyboard is on a view or color button. The Pause and Play button
+       itself doesn't count, so Play always works. */
+    const boxEl = stage.parentElement;
+    boxEl.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') hovered = true; });
+    boxEl.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') hovered = false; });
+    boxEl.addEventListener('focusin', (e) => { keyed = e.target !== toggle && e.target.matches(':focus-visible'); });
+    boxEl.addEventListener('focusout', (e) => { if (!boxEl.contains(e.relatedTarget)) keyed = false; });
+
     boxes.push({
       el: stage,
-      tick() { if (cycling && ready && onScreen) step(); },
+      tick() { if (cycling && ready && onScreen && !hovered && !keyed && performance.now() >= quietUntil) step(); },
       seen(on) {
         onScreen = on;
         if (on && !ready && cycling) warm();

@@ -94,13 +94,16 @@ export const MANTA = {
          board's own (MANTA_LOOK in js/board-look.js) to this one, so the
          back reads as white as the front. */
       underside: { exposure: 2.2, from: 80, to: 140 },
-      /* The view buttons. The first one is the orbit itself. Each fixed view
-         is a camera position (theta and phi in degrees, radius in %). Its
-         caption shows under the buttons. */
+      /* The view buttons. The first one is the orbit itself, and picking
+         it again while it runs stops it where it is. Each fixed view is a
+         camera position (theta and phi in degrees, radius in %). Top looks
+         straight down like KiCad's top render, so the radio shields show
+         as flat white there, the same as in that render. Its caption shows
+         under the buttons. */
       viewsLabel: 'View',
       views: [
         { id: 'orbit', label: 'Orbit',
-          caption: 'The camera circles the board and swings under it to show the back. Drag to turn it yourself.' },
+          caption: 'The camera circles the board and swings under it to show the back. Pick Orbit again or drag the board to stop it.' },
         { id: 'top', label: 'Top', camera: { theta: 0, phi: 0, radius: 100 },
           caption: 'Straight down on the front of the board.' },
         { id: 'angled', label: 'Angled', camera: { theta: -30, phi: 58, radius: 92 },
@@ -194,7 +197,9 @@ export const MANTA = {
      Each box steps through its views on its own, one view every 'every'
      milliseconds, both on the same beat, while it is on screen. Picking a
      view stops that box (the other one carries on), and the Play button on
-     its picture starts it again. Under reduced motion neither starts by
+     its picture starts it again. A box also waits while the mouse is over
+     it or the keyboard is on its view or color buttons, so a picture and
+     its caption can be read. Under reduced motion neither starts by
      itself.
 
      A view lists the variants it comes in (net or classic colors). The
@@ -206,7 +211,7 @@ export const MANTA = {
      deleting that line). versions gives a picture's files a ?v= number:
      bump it when you replace that picture, so browsers fetch the new one. */
   layout: {
-    heading: 'Layout and renders',
+    heading: 'Board layout',
     intro: 'Every picture here is drawn from the KiCad board file. Each box steps through its views until you pick one.',
     background: '#001023',
     every: 1000,

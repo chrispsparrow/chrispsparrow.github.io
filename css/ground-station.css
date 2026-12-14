@@ -219,6 +219,12 @@
 /* flow-root keeps the tabs' top margin inside the slot, so the slot's height
    is all the room the tabs take up */
 .gs-switch-slot { display: flow-root; }
+/* In its place the bar paints over the band under it, which can start a
+   fraction of a pixel too high and would hide the tabs' lines */
+.gs-switch-bar:not(.is-pinned) { position: relative; z-index: 1; }
+/* When the browser scrolls to something (a Tab to it, say), leave room for
+   the nav and the pinned bar, not just the nav (style.css has 6rem) */
+html { scroll-padding-top: calc(var(--gs-nav-h, 69px) + 3.75rem); }
 /* Pinned: once the tabs would scroll up under the nav, js/ground-station.js
    adds .is-pinned and sets --gs-nav-h to the nav's height. The bar then sits
    right under the nav across the whole window, in the nav's see-through cream
@@ -585,7 +591,7 @@
 }
 
 /* b. Layout pictures: Layers and Nets side by side (one above the other
-   below 900px). Each is a picture on navy in the renders' own shape, never
+   on phones, below 700px). Each is a picture on navy in the renders' own shape, never
    taller than 62% of the window, with a Pause or Play button in its corner,
    then its views as buttons, the Colors switch and the caption. */
 .lay-row {
@@ -761,7 +767,7 @@
 /* Everything stacks: picture, then text (the overview keeps its text first).
    Everything starts at the page's left edge, like the labels, the 3D board
    and the tables, and text stays a comfortable width. The two layout
-   pictures go one above the other. */
+   pictures stay side by side until 700px. */
 @media (max-width: 900px) {
   .gs-row,
   .gs-row--flip { grid-template-columns: minmax(0, 1fr); row-gap: 1.75rem; }
@@ -772,7 +778,6 @@
   .gs-fig { justify-self: start; }
   .gs-system { justify-self: start; max-width: 36rem; }
 
-  .lay-row { grid-template-columns: minmax(0, 1fr); }
 
   .gs-close-row { flex-direction: column; align-items: flex-start; }
   /* Everything is on the left by now, so "See the electronics" is too */
@@ -781,6 +786,7 @@
 /* Phones: parts as stacked rows with the second group behind "Show all
    parts". Every button at least 44px tall. */
 @media (max-width: 700px) {
+  .lay-row { grid-template-columns: minmax(0, 1fr); }
   .lay-chip { min-height: 44px; }
 
   .parts-table thead { display: none; }
