@@ -145,7 +145,7 @@
 
 /* ── The page grid ─────────────────────────────────────────────
    Every two-column row on the page (the project overview, Manta, Remora,
-   the board's intro, the explorer and the parts list) uses the same two
+   the board's intro and the parts list) uses the same two
    columns: a wide one (7 parts) for the picture and a narrow one (5 parts)
    for the text, with the same gap. The rows take turns: picture on the left
    (.gs-row), then picture on the right (.gs-row--flip). So every text column
@@ -584,53 +584,35 @@
   margin-bottom: 0.75rem;
 }
 
-/* b. Board explorer: tabs across the top, then the picture (wide column)
-   with its controls beside it (narrow column): the list of views, the
-   variant switch and the caption. The picture box is 4:3 and never taller
-   than 70% of the window. */
-.ex-tabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 1.75rem;
-  border-bottom: 1px solid var(--gs-line);
-  margin-bottom: 1.5rem;
-}
-.ex-tab {
-  font-family: var(--font-text);
-  font-size: 0.98rem;
-  font-weight: 600;
-  line-height: 1.2;
-  color: var(--text-muted);
-  background: none;
-  border: 0;
-  border-bottom: 2px solid transparent;
-  margin-bottom: -1px;
-  padding: 0.75rem 0.1rem 0.7rem;
-  min-height: 44px;
-  cursor: pointer;
-  transition: color 0.2s, border-color 0.2s;
-}
-.ex-tab[aria-selected="true"] { color: var(--text); border-bottom-color: var(--soon-accent); }
-.ex-tab:focus-visible { outline: 2px solid var(--gs-accent-text); outline-offset: 2px; }
-
-.ex-panel {
+/* b. Layout pictures: Layers and Nets side by side (one above the other
+   below 900px). Each is a picture on navy in the renders' own shape, never
+   taller than 62% of the window, with a Pause or Play button in its corner,
+   then its views as buttons, the Colors switch and the caption. */
+.lay-row {
   display: grid;
-  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
-  column-gap: var(--gs-gap);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 2.75rem var(--gs-gap);
   align-items: start;
+  margin-top: 1.4rem;
 }
-.ex-stage {
+.lay-box { max-width: calc(62svh * 1600 / 1359); }
+.lay-title {
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--text);
+  margin-bottom: 0.6rem;
+}
+.lay-stage {
   position: relative;
   width: 100%;
-  max-width: calc(70svh * 4 / 3);
   border-radius: 6px;
   overflow: hidden;
-  border: 1px solid var(--gs-line);
 }
-.ex-stage .hero-corner { z-index: 3; }
 /* Two pictures stacked. The new one fades in over the old one only after it
    has loaded, so the box never goes blank. */
-.ex-img {
+.lay-img {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -639,75 +621,73 @@
   opacity: 0;
   transition: opacity 0.28s ease;
 }
-.ex-img.is-on { opacity: 1; z-index: 1; }
-.ex-reduced .ex-img { transition: none; }
-@media (prefers-reduced-motion: reduce) { .ex-img { transition: none; } }
+.lay-img.is-on { opacity: 1; z-index: 1; }
+@media (prefers-reduced-motion: reduce) { .lay-img { transition: none; } }
 
-.ex-controls { display: flex; flex-direction: column; gap: 1.4rem; }
-/* The views as a list, one per row with a hairline between them. The one
-   showing is light, with a salmon mark on its left (like the tab's line). */
-.ex-views { display: flex; flex-direction: column; border-top: 1px solid var(--gs-line); }
-.ex-views .ex-btn {
-  position: relative;
-  width: 100%;
-  text-align: left;
-  background: none;
-  border: 0;
-  border-bottom: 1px solid var(--gs-line);
-  border-radius: 0;
-  padding: 0.55rem 0.85rem;
-  min-height: 42px;
-  color: var(--text-muted);
-}
-.ex-views .ex-btn[aria-pressed="true"] {
-  color: var(--text);
-  background: rgba(23,21,15,0.05);
-  border-color: var(--gs-line);
-  font-weight: 600;
-}
-.ex-views .ex-btn[aria-pressed="true"]::before {
-  content: '';
+/* Pause or Play, in the picture's top right corner, light on the navy */
+.lay-toggle {
   position: absolute;
-  left: 0;
-  top: 0.45rem;
-  bottom: 0.45rem;
-  width: 2px;
-  background: var(--soon-accent);
-}
-.ex-views .ex-btn:focus-visible { outline-offset: -2px; }
-.ex-btn {
+  top: 0.6rem;
+  right: 0.6rem;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
   font-family: var(--font-text);
-  font-size: 0.92rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--hero-text);
+  background: rgba(0,16,35,0.75);
+  border: 1px solid rgba(244,242,237,0.35);
+  border-radius: 3px;
+  padding: 0.4rem 0.65rem;
+  cursor: pointer;
+  transition: border-color 0.2s;
+}
+/* Two bars for Pause, a triangle for Play */
+.lay-toggle-icon {
+  width: 0.55rem;
+  height: 0.65rem;
+  border-left: 0.17rem solid currentColor;
+  border-right: 0.17rem solid currentColor;
+}
+.lay-toggle.is-paused .lay-toggle-icon {
+  border: 0;
+  background: currentColor;
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+}
+.lay-toggle:focus-visible { outline: 2px solid #FFB59C; outline-offset: 2px; }
+
+/* The views: buttons that wrap onto as many rows as they need. The one
+   showing is filled dark, with no change of width, so nothing reflows as
+   the box steps. */
+.lay-views { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.9rem; }
+.lay-chip {
+  font-family: var(--font-text);
+  font-size: 0.86rem;
   font-weight: 500;
   line-height: 1.2;
   color: var(--text);
   background: transparent;
   border: 1.5px solid rgba(23,21,15,0.28);
   border-radius: 3px;
-  padding: 0.5rem 0.85rem;
-  min-height: 40px;
+  padding: 0.4rem 0.7rem;
+  min-height: 36px;
   cursor: pointer;
   transition: background 0.2s, border-color 0.2s, color 0.2s;
 }
-.ex-btn[aria-pressed="true"] { background: var(--text); border-color: var(--text); color: var(--bg); }
-/* Not available for this view: dimmed with a dashed edge, and the note under
-   the switch says why */
-.ex-btn:disabled { opacity: 0.45; border-style: dashed; cursor: not-allowed; }
-.ex-btn:focus-visible { outline: 2px solid var(--gs-accent-text); outline-offset: 2px; }
-.ex-label { font-size: 0.85rem; font-weight: 600; color: var(--text-muted); margin-bottom: 0.45rem; }
-/* The two variant buttons sit joined, like a switch */
-.ex-seg { display: flex; flex-wrap: wrap; }
-.ex-seg .ex-btn { border-radius: 0; }
-.ex-seg .ex-btn + .ex-btn { margin-left: -1.5px; }
-.ex-seg .ex-btn:first-child { border-radius: 3px 0 0 3px; }
-.ex-seg .ex-btn:last-child { border-radius: 0 3px 3px 0; }
-.ex-seg .ex-btn:focus-visible { position: relative; z-index: 1; }
-.ex-note { font-size: 0.85rem; line-height: 1.5; color: var(--text-muted); margin-top: 0.5rem; }
-.ex-caption {
-  font-size: 0.95rem;
-  line-height: 1.6;
-  color: var(--text-muted);
-}
+.lay-chip[aria-pressed="true"] { background: var(--text); border-color: var(--text); color: var(--bg); }
+.lay-chip:focus-visible { outline: 2px solid var(--gs-accent-text); outline-offset: 2px; }
+.lay-colors { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; margin-top: 0.75rem; }
+.lay-colors-label { font-size: 0.85rem; font-weight: 600; color: var(--text-muted); }
+
+/* The caption. Every caption the box can show sits in the same grid cell,
+   invisible, so the area is as tall as the longest one. */
+.lay-cap { display: grid; margin-top: 0.75rem; }
+.lay-cap > * { grid-area: 1 / 1; }
+.lay-cap p { font-size: 0.92rem; line-height: 1.55; color: var(--text-muted); }
+.lay-cap .lay-cap-size { visibility: hidden; }
 
 /* c. Parts list: the two groups in the same two columns as the rest */
 .parts {
@@ -780,9 +760,8 @@
 }
 /* Everything stacks: picture, then text (the overview keeps its text first).
    Everything starts at the page's left edge, like the labels, the 3D board
-   and the tables, and text stays a comfortable width. The explorer's caption
-   goes right under the picture, like a figure caption, then the views in
-   two columns, then the switch. */
+   and the tables, and text stays a comfortable width. The two layout
+   pictures go one above the other. */
 @media (max-width: 900px) {
   .gs-row,
   .gs-row--flip { grid-template-columns: minmax(0, 1fr); row-gap: 1.75rem; }
@@ -793,24 +772,16 @@
   .gs-fig { justify-self: start; }
   .gs-system { justify-self: start; max-width: 36rem; }
 
-  .ex-panel { display: flex; flex-direction: column; align-items: stretch; gap: 1.1rem; }
-  .ex-controls { display: contents; }
-  .ex-stage { width: min(100%, calc(70svh * 4 / 3)); margin: 0 auto; }
-  .ex-caption { order: 1; }
-  .ex-views { order: 2; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 1rem; }
-  .ex-variant { order: 3; }
+  .lay-row { grid-template-columns: minmax(0, 1fr); }
 
   .gs-close-row { flex-direction: column; align-items: flex-start; }
   /* Everything is on the left by now, so "See the electronics" is too */
   .gs-next-row { justify-content: flex-start; }
 }
-/* Phones: the four tabs spread across one row (they still wrap on a very
-   narrow screen instead of scrolling sideways), parts as stacked rows with
-   the second group behind "Show all parts". Every button at least 44px tall. */
+/* Phones: parts as stacked rows with the second group behind "Show all
+   parts". Every button at least 44px tall. */
 @media (max-width: 700px) {
-  .ex-tabs { justify-content: space-between; gap: 0 0.75rem; }
-  .ex-tab { white-space: nowrap; }
-  .ex-btn, .ex-views .ex-btn { min-height: 44px; }
+  .lay-chip { min-height: 44px; }
 
   .parts-table thead { display: none; }
   .parts-table tr {
@@ -849,7 +820,9 @@
   .sys-node { padding: 0.7rem 0.8rem 0.75rem; }
 }
 @media (pointer: coarse) {
-  .ex-btn, .ex-views .ex-btn, .gs-seg-btn { min-height: 44px; }
+  .lay-chip, .gs-seg-btn { min-height: 44px; }
+  /* The Pause and Play button looks the same, with a tap area 44px tall */
+  .lay-toggle::before { content: ''; position: absolute; inset: -9px -6px; }
 }
 
 /* Hover only where there is a real pointer, so a tapped button on a phone
@@ -860,9 +833,8 @@
   #gs-tab-system:hover .gs-arrow, .gs-next-row--back .gs-next:hover .gs-arrow { transform: translateX(-3px); }
   .gs-next:hover { color: var(--soon-text); }
   .gs-board .gs-next:hover { color: var(--gs-accent-text); }
-  .ex-tab:hover { color: var(--text); }
-  .ex-btn:hover:not(:disabled), .gs-seg-btn:hover { border-color: var(--soon-accent); }
-  .gs-seg-btn[aria-pressed="true"]:hover { border-color: var(--text); }
-  .ex-views .ex-btn:hover:not(:disabled) { color: var(--text); border-color: var(--gs-line); }
+  .lay-chip:hover, .gs-seg-btn:hover { border-color: var(--soon-accent); }
+  .lay-chip[aria-pressed="true"]:hover, .gs-seg-btn[aria-pressed="true"]:hover { border-color: var(--text); }
+  .lay-toggle:hover { border-color: #FFB59C; }
   .parts-toggle:hover { border-color: var(--soon-accent); }
 }

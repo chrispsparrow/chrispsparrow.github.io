@@ -18,7 +18,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Funnel+Sans:wght@400;500;600&family=Space+Grotesk:wght@700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../css/style.css?v=41">
-  <link rel="stylesheet" href="../css/ground-station.css?v=15">
+  <link rel="stylesheet" href="../css/ground-station.css?v=16">
 </head>
 <body class="gs-page gs-nav-hero">
   <!-- A short concept page for the ground station (Manta and Remora). The home
@@ -103,13 +103,12 @@
 
     <!-- The page has two views side by side, and only one shows at a time:
          System (the project, Manta and Remora, on cream) and Electronics (the
-         Manta board, on navy). The two tabs right under the hero switch
+         Manta board, on a darker cream). The two tabs right under the hero switch
          between them, and the chosen view slides in from its side, like a
          second page next to the first. js/ground-station.js runs it: the
          tabs, the arrow keys on them, a sideways swipe on a touch screen (not
          on the 3D board, where a drag turns the board, or on the layout
-         explorer), the "See the
-         electronics" and "Back to the system" buttons at the end of each
+         pictures), the "See the electronics" and "Back to the system" buttons at the end of each
          view, links to #manta-board, and #electronics in the address, which
          opens the page on that view. The hidden view is inert (out of the
          Tab order). Without JavaScript the tabs stay hidden and both views
@@ -207,7 +206,8 @@
            a. the 3D board beside the intro. It flies an orbit, and the
               buttons under it (added by js/manta.js) stop it on a fixed view
               or hide the parts.
-           b. the board explorer: one picture box with tabs
+           b. the layout pictures: Layers and Nets side by side, each
+              stepping through its views until someone picks one
            c. the parts list -->
     <section class="gs-board" id="manta-board" aria-labelledby="gs-board-title">
       <div class="container">
@@ -244,7 +244,7 @@
           </div>
         </div>
 
-        <div class="gs-sub reveal" data-manta="explorer">
+        <div class="gs-sub reveal" data-manta="layout">
           <h3 class="gs-sub-title">Layout and renders</h3>
         </div>
 
@@ -294,10 +294,10 @@
   </footer>
 
   <!-- The 3D board, and everything Manta that comes from js/manta-data.js -->
-  <script type="module" src="../js/board-viewers.js?v=12"></script>
-  <script type="module" src="../js/manta.js?v=12"></script>
+  <script type="module" src="../js/board-viewers.js?v=13"></script>
+  <script type="module" src="../js/manta.js?v=13"></script>
   <script src="../js/main.js?v=23"></script>
   <script src="../js/fish-logo.js?v=2"></script>
-  <script src="../js/ground-station.js?v=6"></script>
+  <script src="../js/ground-station.js?v=7"></script>
 </body>
 </html>

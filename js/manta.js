@@ -10,10 +10,11 @@
      board-title, board-subtitle, board-overview      the board section intro
      board-3d           the ground station page's 3D board: its orbit, view
                         buttons, parts switch and caption
-     explorer           the tabbed board explorer (layers and nets)
+     layout             the layout pictures: Layers and Nets side by side,
+                        each stepping through its views
      parts              the grouped parts list
    ============================================================ */
-import { MANTA, siteUrl } from './manta-data.js?v=12';
+import { MANTA, siteUrl } from './manta-data.js?v=13';
 
 const REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -315,222 +316,213 @@ function build3d(fig, cfg) {
 }
 spots('board-3d').forEach((fig) => build3d(fig, MANTA.model.page));
 
-/* ── Board explorer ───────────────────────────────────────────
-   Tabs along the top (Layers, Nets), then one picture box
-   with the controls beside it (under it on narrow screens): the views of the
-   current tab, its variant switch (colors, or with and without parts) and a
-   one-line caption. A tab with nothing to switch has no variant switch.
+/* ── Layout pictures ──────────────────────────────────────────
+   Two boxes side by side (one above the other on narrow screens): Layers
+   and Nets. Each is a picture on navy with a Pause or Play button on it,
+   the views as buttons under it, a Colors switch if any of its views comes
+   in more than one, and a caption.
 
-   The picture box keeps one shape for every tab. It holds two stacked <img>s:
-   a new picture loads into the hidden one, and fades in over the old one once
+   Each box steps through its views on a shared beat while it is on screen
+   and the tab is showing, once its pictures for the current colors have
+   loaded. Picking a view stops that box only, and Play starts it again from
+   the next view. Under reduced motion nothing starts by itself. A new
+   picture loads into the hidden one of two stacked <img>s and fades in once
    it is decoded, so the box never goes blank and nothing moves.
 
-   Tabs follow the usual tab keys (Left, Right, Home, End). Views and variants
-   are real <button>s with aria-pressed, so Tab, Enter and Space work. A
-   variant a view doesn't come in is a disabled button, with a note saying
-   why. The last view of each tab and the last color picked are remembered. */
-function buildExplorer(root, cfg) {
-  const tabs = cfg.tabs.map((t) => ({ ...t, views: t.views.filter((v) => !v.hidden) }));
-  const tabById = new Map(tabs.map((t) => [t.id, t]));
-  const viewOf = {};                       // last view per tab
-  tabs.forEach((t) => { viewOf[t.id] = t.views.some((v) => v.id === t.defaultView) ? t.defaultView : t.views[0].id; });
-  const familyOf = (t) => t.variants.map((v) => v.id).join('|');
-  const wanted = {};                       // last variant picked, per family (colors, parts)
-  tabs.forEach((t) => { if (!(familyOf(t) in wanted)) wanted[familyOf(t)] = t.defaultVariant; });
-  let tabId = tabs[0].id;
-  let seq = 0;
+   The caption area holds every caption the box can show, invisible, in the
+   same spot, so it is always as tall as the longest one and the page below
+   never jumps as the views change. The caption is a live region only while
+   the box is stopped, so a screen reader isn't told about a new view every
+   second. */
+function buildLayout(root, cfg) {
+  const SIZES = '(max-width: 900px) calc(100vw - 2.5rem), (max-width: 1340px) calc(50vw - 3.5rem), 620px';
+  const boxes = [];
 
-  /* A key listed in the tab's versions gets ?v=N, so browsers fetch a picture
-     again after its files change. */
-  const files = (t, key) => {
-    const v = t.versions?.[key] ? `?v=${t.versions[key]}` : '';
-    return t.widths.map((w) => [siteUrl(`${t.folder}${key}-${w}.webp${v}`), w]);
-  };
-  const srcset = (t, key) => files(t, key).map(([u, w]) => `${u} ${w}w`).join(', ');
-  const largest = (t, key) => files(t, key).at(-1)[0];
-  const SIZES = '(max-width: 900px) calc(100vw - 2.5rem), (max-width: 1240px) 62vw, 840px';
-  const altFor = (view, variant) => (typeof view.alt === 'string' ? view.alt : view.alt[variant]);
-  const findView = (t, id) => t.views.find((v) => v.id === id);
-  const variantFor = (t, view) => {
-    const want = wanted[familyOf(t)];
-    return view.images[want] ? want : t.variants.map((v) => v.id).find((id) => view.images[id]);
-  };
+  const head = el('div', { class: 'lay-head' },
+    el('h3', { class: 'gs-sub-title', text: cfg.heading }),
+    cfg.intro ? el('p', { class: 'gs-sub-intro', text: cfg.intro }) : null);
+  const row = el('div', { class: 'lay-row' });
+  root.classList.add('lay');
+  root.replaceChildren(head, row);
 
-  /* Tabs */
-  const headingId = nextId('ex-title');
-  const panelId = nextId('ex-panel');
-  const tablist = el('div', { class: 'ex-tabs', role: 'tablist', 'aria-labelledby': headingId });
-  const tabButtons = new Map();
-  tabs.forEach((t) => {
-    const b = el('button', { type: 'button', role: 'tab', class: 'ex-tab', id: nextId('ex-tab'),
-      'aria-controls': panelId, 'aria-selected': 'false', tabindex: '-1', text: t.label });
-    b.addEventListener('click', () => selectTab(t.id));
-    b.addEventListener('pointerenter', () => preload(t));
-    b.addEventListener('focus', () => preload(t));
-    tabButtons.set(t.id, b);
-    tablist.append(b);
-  });
-  tablist.addEventListener('keydown', (e) => {
-    const ids = tabs.map((t) => t.id);
-    let i = ids.indexOf(tabId);
-    if (e.key === 'ArrowRight') i = (i + 1) % ids.length;
-    else if (e.key === 'ArrowLeft') i = (i - 1 + ids.length) % ids.length;
-    else if (e.key === 'Home') i = 0;
-    else if (e.key === 'End') i = ids.length - 1;
-    else return;
-    e.preventDefault();
-    selectTab(ids[i]);
-    tabButtons.get(ids[i]).focus();
-  });
+  cfg.boxes.forEach((src) => {
+    const box = { ...src, views: src.views.filter((v) => !v.hidden) };
+    const titleId = nextId('lay-title');
+    const variantIds = box.variants.map((v) => v.id);
+    const hasSwitch = box.views.some((v) => variantIds.filter((id) => v.images[id]).length > 1);
+    let viewId = box.views.some((v) => v.id === box.defaultView) ? box.defaultView : box.views[0].id;
+    let wanted = box.defaultVariant;
+    let cycling = !REDUCED;
+    let onScreen = false, ready = false, loadedKey = '', seq = 0;
 
-  /* Picture box */
-  const stage = el('div', { class: 'ex-stage' });
-  stage.style.aspectRatio = `${cfg.aspect[0]} / ${cfg.aspect[1]}`;
-  stage.style.background = cfg.background;
-  ['tl', 'tr', 'bl', 'br'].forEach((c) => stage.append(el('span', { class: 'hero-corner ' + c, 'aria-hidden': 'true' })));
-  const imgs = [0, 1].map(() => el('img', { class: 'ex-img', decoding: 'async', alt: '' }));
-  imgs.forEach((i) => stage.append(i));
+    const fileUrl = (key, w) => siteUrl(`${box.folder}${key}-${w}.webp${box.versions?.[key] ? `?v=${box.versions[key]}` : ''}`);
+    const srcset = (key) => box.widths.map((w) => `${fileUrl(key, w)} ${w}w`).join(', ');
+    const findView = (id) => box.views.find((v) => v.id === id);
+    const variantOf = (view) => (view.images[wanted] ? wanted : variantIds.find((id) => view.images[id]));
+    const keyOf = (view) => view.images[variantOf(view)];
+    const captionOf = (view) => view.caption + (view.images[wanted] || !box.oneVariantNote ? '' : ' ' + box.oneVariantNote);
 
-  /* Controls: views, variant switch, caption */
-  const viewsRow = el('div', { class: 'ex-views', role: 'group', 'aria-label': 'Views' });
-  const varLabelId = nextId('ex-varlabel');
-  const varLabel = el('p', { class: 'ex-label', id: varLabelId });
-  const varRow = el('div', { class: 'ex-seg' });
-  const note = el('p', { class: 'ex-note', hidden: true });
-  const caption = el('p', { class: 'ex-caption', 'aria-live': 'polite' });
-  const varGroup = el('div', { class: 'ex-variant', role: 'group', 'aria-labelledby': varLabelId }, varLabel, varRow, note);
-  const controls = el('div', { class: 'ex-controls' }, viewsRow, varGroup, caption);
-  const panel = el('div', { class: 'ex-panel', id: panelId, role: 'tabpanel' }, stage, controls);
+    /* Picture, with the Pause or Play button in its corner */
+    const stage = el('div', { class: 'lay-stage' });
+    stage.style.aspectRatio = `${box.size[0]} / ${box.size[1]}`;
+    stage.style.background = cfg.background;
+    const imgs = [0, 1].map(() => el('img', { class: 'lay-img', decoding: 'async', alt: '', width: box.size[0], height: box.size[1] }));
+    const toggleText = el('span', { class: 'lay-toggle-text' });
+    const toggleHidden = el('span', { class: 'sr-only', text: ' ' + cfg.hiddenAfter.replace('{box}', box.label) });
+    const toggle = el('button', { type: 'button', class: 'lay-toggle' },
+      el('span', { class: 'lay-toggle-icon', 'aria-hidden': 'true' }), toggleText, toggleHidden);
+    stage.append(...imgs, toggle);
 
-  root.classList.add('ex');
-  root.replaceChildren(
-    el('div', { class: 'ex-head' },
-      el('h3', { class: 'gs-sub-title', id: headingId, text: cfg.heading }),
-      cfg.intro ? el('p', { class: 'gs-sub-intro', text: cfg.intro }) : null),
-    tablist, panel);
-
-  function preload(t, viewId = viewOf[t.id], pick) {
-    const view = findView(t, viewId);
-    const variant = pick || variantFor(t, view);
-    const key = view.images[variant];
-    if (!key) return;
-    const i = new Image();
-    i.sizes = SIZES;
-    i.srcset = srcset(t, key);
-  }
-
-  /* Rebuild the view buttons and the variant switch for the current tab */
-  function buildControls(t) {
-    viewsRow.replaceChildren(...t.views.map((v) => {
-      const b = el('button', { type: 'button', class: 'ex-btn', 'aria-pressed': 'false', 'data-view': v.id, text: v.label });
-      b.addEventListener('click', () => show(v.id, null));
-      b.addEventListener('pointerenter', () => preload(t, v.id));
-      b.addEventListener('focus', () => preload(t, v.id));
-      return b;
-    }));
-    varLabel.textContent = t.variantLabel;
-    /* A tab where no view comes in more than one variant (Nets, which only
-       comes in classic colors) has nothing to switch, so the switch hides */
-    varGroup.hidden = !t.views.some((v) => t.variants.filter((x) => v.images[x.id]).length > 1);
-    varRow.replaceChildren(...t.variants.map((v) => {
-      const b = el('button', { type: 'button', class: 'ex-btn', 'aria-pressed': 'false', 'data-variant': v.id, text: v.label });
-      b.addEventListener('click', () => show(viewOf[tabId], v.id));
-      b.addEventListener('pointerenter', () => preload(t, viewOf[tabId], v.id));
-      return b;
-    }));
-  }
-
-  function updateControls(t, view, variant) {
-    viewsRow.querySelectorAll('.ex-btn').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.view === view.id)));
-    varRow.querySelectorAll('.ex-btn').forEach((b) => {
-      const id = b.dataset.variant;
-      b.setAttribute('aria-pressed', String(id === variant));
-      b.disabled = !view.images[id];
-      if (b.disabled) b.setAttribute('aria-describedby', noteId); else b.removeAttribute('aria-describedby');
+    /* Views and colors */
+    const viewBtns = new Map();
+    const viewRow = el('div', { class: 'lay-views', role: 'group', 'aria-labelledby': titleId });
+    box.views.forEach((v) => {
+      const b = el('button', { type: 'button', class: 'lay-chip', 'aria-pressed': 'false', text: v.label });
+      b.addEventListener('click', () => { cycling = false; show(v.id); });
+      b.addEventListener('pointerenter', () => preload(keyOf(v)));
+      viewBtns.set(v.id, b);
+      viewRow.append(b);
     });
-    const have = t.variants.filter((v) => view.images[v.id]);
-    if (have.length < t.variants.length) {
-      note.textContent = t.oneVariantNote || `This view only comes as ${have.map((v) => v.label.toLowerCase()).join(' and ')}.`;
-      note.hidden = false;
-    } else {
-      note.hidden = true;
+    const colorBtns = new Map();
+    let colorRow = null;
+    if (hasSwitch) {
+      const labelId = nextId('lay-colors');
+      colorRow = el('div', { class: 'lay-colors', role: 'group', 'aria-labelledby': labelId },
+        el('span', { class: 'lay-colors-label', id: labelId, text: box.variantLabel }));
+      const seg = el('div', { class: 'gs-seg' });
+      box.variants.forEach((v) => {
+        const b = el('button', { type: 'button', class: 'gs-seg-btn', 'aria-pressed': 'false', text: v.label });
+        b.addEventListener('click', () => {
+          wanted = v.id;
+          ready = false;
+          show(viewId);
+          if (cycling) warm();
+        });
+        colorBtns.set(v.id, b);
+        seg.append(b);
+      });
+      colorRow.append(seg);
     }
-    caption.replaceChildren(...keepNames(view.caption));
-  }
-  const noteId = nextId('ex-note');
-  note.id = noteId;
 
-  function selectTab(id) {
-    if (id === tabId && tabButtons.get(id).getAttribute('aria-selected') === 'true') return;
-    tabId = id;
-    tabButtons.forEach((b, tid) => {
-      const on = tid === id;
-      b.setAttribute('aria-selected', String(on));
-      b.tabIndex = on ? 0 : -1;
+    /* Caption: the one showing, and every other one hidden in the same spot */
+    const caption = el('p', { class: 'lay-cap-text' });
+    const sizers = [];
+    box.views.forEach((v) => {
+      sizers.push(v.caption);
+      if (box.oneVariantNote && Object.keys(v.images).length < variantIds.length) sizers.push(v.caption + ' ' + box.oneVariantNote);
     });
-    panel.setAttribute('aria-labelledby', tabButtons.get(id).id);
-    buildControls(tabById.get(id));
-    show(viewOf[id], null);
-  }
+    const capWrap = el('div', { class: 'lay-cap' }, caption,
+      ...sizers.map((t) => el('p', { class: 'lay-cap-size', 'aria-hidden': 'true' }, ...keepNames(t))));
 
-  async function show(viewId, pick) {
-    const t = tabById.get(tabId);
-    if (pick) wanted[familyOf(t)] = pick;
-    const view = findView(t, viewId);
-    const variant = variantFor(t, view);
-    viewOf[t.id] = viewId;
-    updateControls(t, view, variant);
-    const key = view.images[variant];
-    const token = ++seq;
-    const cur = imgs.find((i) => i.classList.contains('is-on')) || imgs[1];
-    const next = imgs.find((i) => i !== cur);
-    // Keys are only unique inside a tab (the layer view and the close-up of
-    // the regulators are both "power-classic"), so the tab is part of it
-    const tagged = `${t.id}:${key}`;
-    if (cur.dataset.key === tagged) return;
-    stage.setAttribute('aria-busy', 'true');
-    next.dataset.key = tagged;
-    next.style.objectFit = t.fit || 'contain';
-    next.width = t.size[0];
-    next.height = t.size[1];
-    next.sizes = SIZES;
-    next.srcset = srcset(t, key);
-    next.src = largest(t, key);
-    next.alt = altFor(view, variant);
-    try { await next.decode(); } catch (e) { /* show it anyway */ }
-    if (token !== seq) return;      // a newer click won
-    next.classList.add('is-on');
-    next.removeAttribute('aria-hidden');
-    cur.classList.remove('is-on');
-    cur.setAttribute('aria-hidden', 'true');
-    cur.alt = '';
-    stage.setAttribute('aria-busy', 'false');
-    // The other variant of this view is likely next, so fetch it quietly
-    t.variants.forEach((v) => { if (v.id !== variant && view.images[v.id]) preload(t, viewId, v.id); });
-  }
+    row.append(el('div', { class: 'lay-box', role: 'group', 'aria-labelledby': titleId },
+      el('h4', { class: 'lay-title', id: titleId, text: box.label }),
+      stage, viewRow, colorRow, capWrap));
 
-  /* First picture: lazy, like any image below the fold */
-  const t0 = tabs[0];
-  tabButtons.get(t0.id).setAttribute('aria-selected', 'true');
-  tabButtons.get(t0.id).tabIndex = 0;
-  panel.setAttribute('aria-labelledby', tabButtons.get(t0.id).id);
-  buildControls(t0);
-  const v0 = findView(t0, viewOf[t0.id]);
-  const var0 = variantFor(t0, v0);
-  const key0 = v0.images[var0];
-  imgs[0].loading = 'lazy';         // set before the source, so the browser never starts it early
-  Object.assign(imgs[0], { width: t0.size[0], height: t0.size[1], sizes: SIZES, srcset: srcset(t0, key0), src: largest(t0, key0), alt: altFor(v0, var0) });
-  imgs[0].style.objectFit = t0.fit || 'contain';
-  imgs[0].dataset.key = `${t0.id}:${key0}`;
-  imgs[0].classList.add('is-on');
-  imgs[1].setAttribute('aria-hidden', 'true');
-  updateControls(t0, v0, var0);
-  imgs[0].addEventListener('load', () => {
-    t0.variants.forEach((v) => { if (v.id !== var0 && v0.images[v.id]) preload(t0, v0.id, v.id); });
-  }, { once: true });
-  if (REDUCED) root.classList.add('ex-reduced');
+    function preload(key) {
+      if (!key) return null;
+      const i = new Image();
+      i.sizes = SIZES;
+      i.srcset = srcset(key);
+      return i;
+    }
+    /* Fetch every picture the cycle shows in the current colors, then let
+       the box start stepping */
+    function warm() {
+      const key = box.views.map(keyOf).join('|');
+      if (key === loadedKey) { ready = true; return; }
+      const imgsNow = box.views.map((v) => preload(keyOf(v)));
+      Promise.all(imgsNow.map((i) => i.decode().catch(() => {}))).then(() => {
+        if (box.views.map(keyOf).join('|') !== key) return;     // colors changed meanwhile
+        loadedKey = key;
+        ready = true;
+      });
+    }
+
+    function refresh() {
+      const view = findView(viewId);
+      viewBtns.forEach((b, id) => b.setAttribute('aria-pressed', String(id === viewId)));
+      colorBtns.forEach((b, id) => b.setAttribute('aria-pressed', String(id === wanted)));
+      caption.replaceChildren(...keepNames(captionOf(view)));
+      caption.setAttribute('aria-live', cycling ? 'off' : 'polite');
+      toggleText.textContent = cycling ? cfg.pause : cfg.play;
+      toggle.classList.toggle('is-paused', !cycling);
+    }
+
+    async function show(id) {
+      viewId = id;
+      refresh();
+      const view = findView(id);
+      const key = keyOf(view);
+      const token = ++seq;
+      const cur = imgs.find((i) => i.classList.contains('is-on')) || imgs[1];
+      const next = imgs.find((i) => i !== cur);
+      if (cur.dataset.key === key) { cur.alt = view.alt; return; }
+      stage.setAttribute('aria-busy', 'true');
+      next.dataset.key = key;
+      next.sizes = SIZES;
+      next.srcset = srcset(key);
+      next.src = fileUrl(key, box.widths.at(-1));
+      next.alt = view.alt;
+      try { await next.decode(); } catch (e) { /* show it anyway */ }
+      if (token !== seq) return;      // a newer step or click won
+      next.classList.add('is-on');
+      next.removeAttribute('aria-hidden');
+      cur.classList.remove('is-on');
+      cur.setAttribute('aria-hidden', 'true');
+      cur.alt = '';
+      stage.setAttribute('aria-busy', 'false');
+    }
+
+    toggle.addEventListener('click', () => {
+      cycling = !cycling;
+      if (cycling) { warm(); step(); }
+      refresh();
+    });
+
+    function step() {
+      const i = box.views.findIndex((v) => v.id === viewId);
+      show(box.views[(i + 1) % box.views.length].id);
+    }
+
+    /* First picture: lazy, like any image below the fold */
+    const v0 = findView(viewId);
+    const k0 = keyOf(v0);
+    imgs[0].loading = 'lazy';         // set before the source, so the browser never starts it early
+    Object.assign(imgs[0], { sizes: SIZES, srcset: srcset(k0), src: fileUrl(k0, box.widths.at(-1)), alt: v0.alt });
+    imgs[0].dataset.key = k0;
+    imgs[0].classList.add('is-on');
+    imgs[1].setAttribute('aria-hidden', 'true');
+    refresh();
+
+    boxes.push({
+      el: stage,
+      tick() { if (cycling && ready && onScreen) step(); },
+      seen(on) {
+        onScreen = on;
+        if (on && !ready && cycling) warm();
+      },
+    });
+  });
+
+  /* One beat for both boxes, only while the page is showing */
+  let timer = 0;
+  const beat = () => {
+    const want = !document.hidden;
+    if (want && !timer) timer = setInterval(() => boxes.forEach((b) => b.tick()), cfg.every);
+    if (!want && timer) { clearInterval(timer); timer = 0; }
+  };
+  if ('IntersectionObserver' in window) {
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((e) => boxes.find((b) => b.el === e.target)?.seen(e.isIntersecting));
+    }, { rootMargin: '0px 0px 200px 0px' });
+    boxes.forEach((b) => io.observe(b.el));
+  } else {
+    boxes.forEach((b) => b.seen(true));
+  }
+  document.addEventListener('visibilitychange', beat);
+  beat();
 }
-spots('explorer').forEach((n) => buildExplorer(n, MANTA.explorer));
+spots('layout').forEach((n) => buildLayout(n, MANTA.layout));
 
 /* ── Parts list ───────────────────────────────────────────────
    One table per group. On phones the rows stack (part and count on one line,

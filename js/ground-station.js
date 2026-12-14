@@ -86,7 +86,7 @@
        else in the view that isn't showing
      - a sideways swipe on a touch screen (a clear sideways flick, not a
        scroll), except on the 3D board, where a drag turns the board, and on
-       the layout explorer
+       the layout pictures
      - #electronics or #manta-board in the address opens the page on
        Electronics without the slide
    After a switch, if the tabs are off screen or in the lower part of it
@@ -271,7 +271,7 @@
   });
 
   /* Sideways swipe on a touch screen */
-  const NO_SWIPE = 'model-viewer, .gs-board-viewer, .ex, input, textarea, select';
+  const NO_SWIPE = 'model-viewer, .gs-board-viewer, .lay, input, textarea, select';
   let sx = 0, sy = 0, st = 0, tracking = false;
   const scrollsSideways = (el) => {
     for (let n = el; n && n !== views; n = n.parentElement) {

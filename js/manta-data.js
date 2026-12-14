@@ -4,10 +4,11 @@
    from JavaScript lives here: the 3D model and its camera, the home page card
    bullets, the ground station page's project overview (text, system diagram
    and status line), the board section's intro, the 3D board's orbit and
-   views, the board explorer (layers and nets) and the parts list.
+   views, the layout pictures (layers and nets) and the parts list.
 
-   The page code (js/manta.js for the text, diagram, explorer and parts, and
-   js/board-viewers.js for the 3D board) only reads this file. To update the
+   The page code (js/manta.js for the text, diagram, 3D board controls,
+   layout pictures and parts, and js/board-viewers.js for the 3D board)
+   only reads this file. To update the
    site when the board is final: edit the text here, and replace the images
    with new ones of the same names (assets/manta/board/<key>-<width>.webp). The
    tool that makes those images from the KiCad renders, and the notes on which
@@ -175,39 +176,48 @@ export const MANTA = {
     title: 'The Manta board',
     subtitle: 'Four-layer PCB, 154 by 130 mm',
     /* Two short paragraphs: what the board does, then its shape and power.
-       The bus-level wiring shows in the explorer's Nets tab. */
+       The bus-level wiring shows in the Nets pictures. */
     overview: [
       'This board sits inside Manta\'s box. Its 120 MHz SAMD51 runs the three LoRa radios on one shared SPI bus. It also drives the GPS and Bluetooth modules and a microSD card, and talks to the Remoras over RS-485.',
       'The outline is a truncated triangle, a hexagon with three long edges and three short ones. Each radio sits on a short edge, right next to its antenna connector. The board runs on a 2S lithium-ion battery that charges from USB-C Power Delivery at up to 15 V.',
     ],
   },
 
-  /* ── Board explorer: one picture, two tabs ──────────────────────────
-     Every tab shows its pictures in the same 4:3 box on KiCad's own navy
-     (#001023, the background of the flat renders), so switching tabs never
-     changes the size of the box. fit 'contain' shows the whole picture (the
-     flat renders' own background blends into the box), 'cover' fills the
-     box and trims the sides a little.
+  /* ── Layout pictures: two boxes side by side ────────────────────────
+     Layers and Nets, side by side on wide screens and one above the other
+     on narrow ones. Each box shows its pictures on KiCad's own navy
+     (#001023, the background of the flat renders), in the pictures' own
+     shape (size), so the whole board always shows. Every picture in a box
+     is the same size with the board in the same place, so switching views
+     never moves the board.
 
-     Inside a tab, every picture is the same size with the board in the same
-     place, so switching views never moves the board. A view lists the
-     variants it comes in (net or classic colors, with or without parts). A
-     variant it doesn't come in shows as a disabled button with the tab's
-     note. If no view in a tab comes in more than one variant (Nets today),
-     the tab shows no switch at all. hidden: true keeps a view in the file
-     without showing it (its pictures are still on the site, so it can come
-     back by deleting that line). versions gives a picture's files a ?v=
-     number: bump it when you replace that picture, so browsers fetch the
-     new one. */
-  explorer: {
+     Each box steps through its views on its own, one view every 'every'
+     milliseconds, both on the same beat, while it is on screen. Picking a
+     view stops that box (the other one carries on), and the Play button on
+     its picture starts it again. Under reduced motion neither starts by
+     itself.
+
+     A view lists the variants it comes in (net or classic colors). The
+     Colors switch shows the colors the visitor picked, and a view that
+     doesn't come in them shows its own with the box's note after its
+     caption. A box where no view comes in more than one variant (Nets
+     today) has no switch. hidden: true keeps a view in the file without
+     showing it (its pictures are still on the site, so it can come back by
+     deleting that line). versions gives a picture's files a ?v= number:
+     bump it when you replace that picture, so browsers fetch the new one. */
+  layout: {
     heading: 'Layout and renders',
-    intro: 'Every picture here is drawn from the KiCad board file.',
-    aspect: [4, 3],
+    intro: 'Every picture here is drawn from the KiCad board file. Each box steps through its views until you pick one.',
     background: '#001023',
-    tabs: [
+    every: 1000,
+    /* The button on each picture. A screen reader also hears hiddenAfter,
+       with the box's label in place of {box}: "Pause the Layers views". */
+    pause: 'Pause', play: 'Play',
+    hiddenAfter: 'the {box} views',
+    boxes: [
       {
         id: 'layers', label: 'Layers',
-        folder: 'assets/manta/board/', widths: [960, 1600], size: [1600, 1359], fit: 'contain',
+        folder: 'assets/manta/board/', widths: [960, 1600], size: [1600, 1359],
         variantLabel: 'Colors',
         variants: [{ id: 'net', label: 'Net colors' }, { id: 'classic', label: 'Classic colors' }],
         oneVariantNote: 'This view only comes in classic colors.',
@@ -252,10 +262,9 @@ export const MANTA = {
       },
       {
         id: 'nets', label: 'Nets',
-        folder: 'assets/manta/board/', widths: [960, 1600], size: [1600, 1359], fit: 'contain',
+        folder: 'assets/manta/board/', widths: [960, 1600], size: [1600, 1359],
         variantLabel: 'Colors',
-        variants: [{ id: 'net', label: 'Net colors' }, { id: 'classic', label: 'Classic colors' }],
-        oneVariantNote: 'KiCad\'s highlight mode only comes in classic colors.',
+        variants: [{ id: 'classic', label: 'Classic colors' }],
         versions: {
           'hl-radio-classic': 2, 'hl-gpsbt-classic': 2, 'hl-sd-classic': 2,
           'hl-rs485-classic': 2, 'hl-usb-classic': 2, 'hl-power-classic': 2,
