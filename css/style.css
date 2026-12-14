@@ -145,9 +145,8 @@ h1, h2, h3, h4, h5, h6, .sec-div-word { font-family: var(--font-display); }
    INTRO OVERLAY
    ============================================================ */
 
-/* Dark during the whole intro/reveal so no off-white flashes behind the
-   growing clip-path circle before #work covers the viewport. Reverts to the
-   default off-white body background once .intro-active is removed (reveal end). */
+/* Dark during the intro, under the overlay. Reverts to the default
+   off-white body background once .intro-active is removed (the site shows). */
 body.intro-active { overflow: hidden; background: var(--hero-bg); }
 
 #intro {
@@ -175,37 +174,10 @@ body.intro-active { overflow: hidden; background: var(--hero-bg); }
   transition: opacity 0.25s ease;
 }
 
-/* Site reveals via a clip-path circle growing from screen center */
-#site-wrap {
-  clip-path: circle(0vmax at 50% 50%);
-}
-#site-wrap.revealing {
-  clip-path: circle(200vmax at 50% 50%);
-  transition: clip-path 1.0s cubic-bezier(0.25, 0.46, 0.45, 0.94);
-}
-#site-wrap.revealed {
-  clip-path: none;
-}
-
-/* Center bloom: a short glow at the splash point as the overlay fades */
-.intro-bloom {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  margin-left: -50px;
-  margin-top: -50px;
-  width: 100px;
-  height: 100px;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(200,145,58,0.65) 0%, rgba(138,94,16,0.22) 40%, transparent 70%);
-  opacity: 0;
-  will-change: transform, opacity;
-}
-.intro-bloom.splashed { animation: iBloom 0.7s ease-out forwards; }
-@keyframes iBloom {
-  0%   { transform: translateZ(0) scale(0.05); opacity: 1; }
-  100% { transform: translateZ(0) scale(4);    opacity: 0; }
-}
+/* The site is drawn under the opaque overlay while the video plays, so
+   the instant the video ends or is skipped, taking the overlay away shows it
+   with nothing left to draw (js/main.js). Until 2026-12-14 it grew in
+   through a clip-path circle, with a short glow at its middle. */
 
 /* Three-element parabolic hop ─────────────────────────────── */
 /*
@@ -284,19 +256,6 @@ body.intro-active { overflow: hidden; background: var(--hero-bg); }
   .intro-tuna-img { width: 52px; }
   .intro-tuna-y { margin-left: -26px; margin-top: -13px; }
 }
-
-.intro-skip {
-  position: absolute;
-  bottom: 2rem;
-  right: 2rem;
-  font-family: var(--font-text);
-  font-size: 0.75rem;
-  letter-spacing: normal;
-  color: var(--text-muted);
-  cursor: pointer;
-  transition: color 0.2s;
-}
-.intro-skip:hover { color: var(--gold-text); }
 
 /* ============================================================
    MENU: THE TUNA TAIL BUTTON
@@ -2430,7 +2389,6 @@ footer a:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
   html { scroll-behavior: auto; }
 
   /* Intro: JS calls skipNow() immediately; these are CSS-side insurance */
-  #site-wrap    { clip-path: none !important; }
   .intro-video  { display: none !important; }
   .intro-tuna-x,
   .intro-tuna-y,

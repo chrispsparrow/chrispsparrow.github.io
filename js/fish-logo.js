@@ -5,12 +5,15 @@
    school of small baitfish, twice: in the home page hero and in the footer
    at the bottom of every page.
 
-   Intro     (hero only) On page load the logo starts hidden. As soon as
-             the site shows, every fish is already there on a wide circle
-             around the hero's middle (in the direction of its home from the
-             logo's center). About a second later they swim in to their home
-             spots, then the SVG logo fades in. The cursor and touches are ignored until every fish is
-             home, so the logo always forms. Input from the intro isn't
+   Intro     (hero only) On page load the logo starts hidden. The instant
+             the site shows, the fish appear on a wide circle around the
+             hero's middle (each in the direction of its home from the
+             logo's center), starting as the circle's bottom arc and filling
+             up both sides until the circle closes, in half a second. About
+             a second after the start they swim in to their home spots, then
+             the SVG logo fades in. It runs the same way on every load.
+             The cursor and touches are ignored until every fish is home,
+             so the logo always forms. Input from the intro isn't
              kept: the first move after it is checked like any other.
              The footer logo has no intro. It is just there, waiting.
    Idle      The crisp SVG logo shows. The fish canvas is hidden and no
@@ -53,7 +56,9 @@
   const VIBRATE_STRENGTH = 0.8;           // px, how far a fish shivers off its home spot
   const REFORM_DELAY     = 1500;          // ms the cursor has to rest before the logo rebuilds
   const REFORM_DURATION  = 1300;          // ms for every fish to swim home
-  const INTRO_HOLD       = 1000;          // ms the fish wait on the intro circle, tails beating, before they swim in
+  const INTRO_HOLD       = 1000;          // ms from the start until the fish swim in (the circle closes at INTRO_SWEEP)
+  const INTRO_SWEEP      = 500;           // ms for the circle to fill from its bottom arc up both sides to the top
+  const INTRO_ARC        = 0.45;          // radians each side of the bottom already showing on the first frame
   const INTRO_DURATION   = 1500;          // ms from setting off to a whole logo
   /* The intro circle. Until 2026-12-14 the fish started on the hero's ripple
      pulse, measured when its widest ring got there. That ring was 80 px across
@@ -238,6 +243,7 @@
     let vax, vay, vfx, vfy, vpx, vpy, tear;        // shiver, and each fish's sideways jump in a torn band
     let vibDur = 0.15, spellLeft = 0;              // this blink's length (s), blinks left in the spell
     let wpX, wpY, wpTX, wpTY, wpCum, wpN, rdur, rdel;    // re-form paths
+    let showAt = null;                                    // intro: seconds after the start each fish appears
     let order, shadeStart;                         // fish grouped by shade for drawing
     let gCols = 0, gRows = 0, gCount, gStart, gItems, gCell;  // spatial grid
 
@@ -489,12 +495,15 @@
     function draw() {
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.clearRect(0, 0, canvas.width, canvas.height);
+      // during the intro's sweep, fish the circle hasn't reached yet stay hidden
+      const sweepT = state === INTRO && showAt ? simTime - reformT0 : Infinity;
       for (let s = 0; s < SHADE_CSS.length; s++) {
         const end = shadeStart[s + 1];
         if (end === shadeStart[s]) continue;
         const batch = new Path2D();
         for (let k = shadeStart[s]; k < end; k++) {
           const i = order[k];
+          if (sweepT < Infinity && showAt[i] > sweepT) continue;
           const c = Math.cos(ang[i]) * flen[i], sn = Math.sin(ang[i]) * flen[i];
           addFish(batch, SHAPES[Math.round(MID_BEND + Math.sin(phase[i]) * wig[i] * MID_BEND)],
                   kx * c, ky * sn, -kx * sn, ky * c, kx * (x[i] + OX), ky * (y[i] + OY));
@@ -1354,8 +1363,9 @@
 
     /* ── Intro ─────────────────────────────────────────────── */
     /* The fish go out on the intro circle as soon as the hero can run (the
-       site has shown, the logo's shapes are in and the hero is on screen),
-       wait there for INTRO_HOLD, then swim in. */
+       site has shown, the logo's shapes are in and the hero is on screen).
+       They appear from the circle's bottom arc up both sides until it
+       closes (INTRO_SWEEP), wait there until INTRO_HOLD, then swim in. */
     function skipIntro() {
       if (state !== INTRO) return;
       stopLoop();
@@ -1393,6 +1403,17 @@
         const dx = hx[i] - x[i], dy = hy[i] - y[i], d = Math.sqrt(dx * dx + dy * dy) || 1;
         vx[i] = dx / d * CRUISE_SPEED; vy[i] = dy / d * CRUISE_SPEED;
         ang[i] = Math.atan2(dy, dx);
+      }
+      /* When each fish appears: by how far round the circle it is from the
+         bottom (0 at the bottom, PI at the top, the same on both sides).
+         The bottom arc shows at once, then the edge climbs both sides,
+         slowly at first and last, and the circle closes at INTRO_SWEEP. */
+      showAt = new Float32Array(N);
+      for (let i = 0; i < N; i++) {
+        let d = Math.atan2(y[i] - ringY, x[i] - ringX) - Math.PI / 2;
+        d = Math.abs(d - TAU * Math.round(d / TAU));
+        const u = d <= INTRO_ARC ? 0 : (d - INTRO_ARC) / (Math.PI - INTRO_ARC);
+        showAt[i] = (INTRO_SWEEP / 1000) * Math.acos(1 - 2 * u) / Math.PI;
       }
       introPhase = 'swim';
       buildPaths(INTRO_DURATION / 1000, INTRO_STAGGER / 1000);

@@ -13,6 +13,12 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Tab') KEYBOARD.on =
 document.addEventListener('pointerdown', () => { KEYBOARD.on = false; }, true);
 
 /* ── INTRO ───────────────────────────────────────────────── */
+/* The tuna-eye video plays over the page. The instant it ends, or the
+   instant someone clicks, taps, scrolls or presses a key, the overlay goes
+   and the site is just there, so the hero's fish (js/fish-logo.js) show up
+   on that same frame. Until 2026-12-14 the site grew in through a clip-path
+   circle centered on the middle of the whole page, far below the window,
+   which kept the screen black for a second or more after the video. */
 (function () {
   if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
   window.scrollTo(0, 0);
@@ -20,47 +26,34 @@ document.addEventListener('pointerdown', () => { KEYBOARD.on = false; }, true);
 
   const el       = document.getElementById('intro');
   const siteWrap = document.getElementById('site-wrap');
+  const video    = el ? el.querySelector('.intro-video') : null;
 
   /* Tells the hero the site is showing (js/fish-logo.js starts its fish then).
-     Fires exactly once, from either exit path. */
+     Fires exactly once. */
   let doneFired = false;
   const fireDone = () => {
     if (!doneFired) { doneFired = true; document.dispatchEvent(new Event('intro-done')); }
   };
 
-  /* Instant reveal: no transition (reduced-motion path only) */
-  const skipNow = () => {
-    fireDone();
+  /* The site shows at once. The classes change first, so the fish measure
+     the page as it will look, and the browser paints it all in one frame.
+     The video stops too, so a hidden one never keeps decoding (pausing before
+     it starts also cancels its autoplay, which matters on the return path). */
+  const show = () => {
+    if (video) video.pause();
     if (el) el.classList.add('gone');
     if (siteWrap) siteWrap.classList.add('revealed');
     document.body.classList.remove('intro-active');
-  };
-
-  /* Animated reveal: overlay fades out while site expands from center via clip-path */
-  const reveal = () => {
     fireDone();
-    if (el) {
-      el.style.opacity = '0';  /* triggers the 0.25s #intro transition */
-      const gone = () => el.classList.add('gone');
-      el.addEventListener('transitionend', gone, { once: true });
-      setTimeout(gone, 400);   /* fallback if transitionend never fires */
-    }
-    if (!siteWrap) { document.body.classList.remove('intro-active'); return; }
-    siteWrap.classList.add('revealing');
-    siteWrap.addEventListener('transitionend', () => {
-      siteWrap.classList.remove('revealing');
-      siteWrap.classList.add('revealed');
-      document.body.classList.remove('intro-active');
-    }, { once: true });
   };
 
-  if (!el)     { skipNow(); return; }
-  if (REDUCED) { skipNow(); return; }
+  if (!el || REDUCED) { show(); return; }
 
-  /* Only play the intro on a fresh entry or a reload of the main page — never
+  /* Only play the intro on a fresh entry or a reload of the main page, never
      when returning from one of our own project pages (e.g. clicking the name or
      "← Selected Work"). We detect that via the referrer being a /projects/ page,
-     the Flight Console or the ground station page. */
+     the Flight Console or the ground station page. The fish intro runs the
+     same way either way. */
   let cameFromProject = false;
   try {
     if (document.referrer) {
@@ -69,43 +62,47 @@ document.addEventListener('pointerdown', () => { KEYBOARD.on = false; }, true);
         (ref.pathname.includes('/projects/') || ref.pathname.includes('/flight-console/') ||
          ref.pathname.includes('/ground-station/'));
     }
-  } catch (_) { /* malformed referrer — treat as fresh entry */ }
-  if (cameFromProject) { skipNow(); return; }
+  } catch (_) { /* malformed referrer, treat as fresh entry */ }
+  if (cameFromProject) { show(); return; }
 
-  const bloom = el.querySelector('.intro-bloom');
-  const video = el.querySelector('.intro-video');
+  /* Tunaload9.mp4 fades to black and is fully black for its last 0.1 s
+     (measured 2026-12-14), so the video counts as over from there */
+  const BLACK_TAIL = 0.1;
 
-  /* Idempotent: fades video, fires the bloom, then animated reveal */
-  let triggered = false;
+  let over = false;
   let safetyTimer = null;
-
-  const triggerBloom = () => {
-    if (triggered) return;
-    triggered = true;
+  const end = () => {
+    if (over) return;
+    over = true;
     clearTimeout(safetyTimer);
-    if (video) video.style.opacity = '0';
-    if (bloom) bloom.classList.add('splashed');  /* brief bloom as overlay fades */
-    reveal();
+    show();
   };
 
-  /* Safety: fire bloom if video never ends (stall / error / missing) */
-  safetyTimer = setTimeout(triggerBloom, 4000);
+  /* Safety: end if the video never ends (stall / error / missing) */
+  safetyTimer = setTimeout(end, 4000);
 
   if (video) {
-    video.addEventListener('ended', triggerBloom, { once: true });
-    video.addEventListener('error', triggerBloom, { once: true });  /* all sources failed */
+    video.addEventListener('ended', end, { once: true });
+    video.addEventListener('error', end, { once: true });  /* all sources failed */
+    if ('requestVideoFrameCallback' in video) {
+      const watch = (now, frame) => {
+        if (over) return;
+        if (video.duration && frame.mediaTime >= video.duration - BLACK_TAIL) end();
+        else video.requestVideoFrameCallback(watch);
+      };
+      video.requestVideoFrameCallback(watch);
+    }
     const pp = video.play();
-    if (pp !== undefined) pp.catch(triggerBloom);  /* autoplay blocked */
+    if (pp !== undefined) pp.catch(end);  /* autoplay blocked */
   } else {
-    triggerBloom();
+    end();
   }
 
-  /* Any user input: cancel video and fire bloom + reveal */
-  document.addEventListener('keydown',    triggerBloom, { once: true });
-  document.addEventListener('wheel',      triggerBloom, { once: true, passive: true });
-  document.addEventListener('touchstart', triggerBloom, { once: true, passive: true });
-  document.addEventListener('click',      triggerBloom, { once: true });
-  el.querySelector('.intro-skip')?.addEventListener('click', triggerBloom, { once: true });
+  /* Any user input skips the rest of the video */
+  document.addEventListener('keydown',    end, { once: true });
+  document.addEventListener('wheel',      end, { once: true, passive: true });
+  document.addEventListener('touchstart', end, { once: true, passive: true });
+  document.addEventListener('click',      end, { once: true });
 })();
 
 /* ── MENU: THE TUNA TAIL BUTTON ──────────────────────────── */
@@ -386,9 +383,12 @@ document.addEventListener('pointerdown', () => { KEYBOARD.on = false; }, true);
   if (REDUCED) return;
   const frame = document.querySelector('.hero-frame');
   if (!frame) return;
-  document.addEventListener('intro-done', () => {
-    frame.classList.add('hero-enter');
-  }, { once: true });
+  const enter = () => frame.classList.add('hero-enter');
+  /* Coming back from a project page, the intro has already handed off by the
+     time this runs, so the title fades in the same way as on a first visit. */
+  const wrap = document.getElementById('site-wrap');
+  if (wrap && wrap.classList.contains('revealed')) enter();
+  else document.addEventListener('intro-done', enter, { once: true });
 })();
 
 /* ── HERO CURTAIN FADE ───────────────────────────────────── */
