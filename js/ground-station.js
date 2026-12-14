@@ -14,13 +14,11 @@
         size is loading) is skipped until it is.
       - Pauses while the tab is hidden or the hero is scrolled out of view.
       - With reduced motion it never runs, and CSS shows only the starter.
-   2. The nav. While any of the hero is still under the nav, the body keeps
-      .gs-nav-hero (light nav text over the photo). Past the hero it's
-      removed and the nav is the usual cream one. */
+   (Until December 2026 this also styled the top bar over the hero. The
+   bar is gone, and the tuna tail menu reads on any background.) */
 (function () {
   const hero = document.querySelector('.gs-hero');
   if (!hero) return;
-  const nav    = document.getElementById('nav');
   const frames = Array.from(hero.querySelectorAll('.gs-frame'));
   const layers = Array.from(hero.querySelectorAll('.gs-layer img'));   // background and frames
 
@@ -61,10 +59,9 @@
   document.addEventListener('visibilitychange', () => (document.hidden ? stop() : start()));
   still.addEventListener('change', () => (still.matches ? stop() : start()));
 
-  /* Hero position: the nav style and the scrolled-away pause */
+  /* Hero position: the scrolled-away pause */
   const check = () => {
     const bottom = hero.getBoundingClientRect().bottom;
-    document.body.classList.toggle('gs-nav-hero', bottom > (nav ? nav.offsetHeight : 64));
     const was = inView;
     inView = bottom > 0;
     if (inView !== was) (inView ? start() : stop());
@@ -93,7 +90,7 @@
        Electronics without the slide
    After a switch, if the tabs are off screen or in the lower part of it
    (where they sit on the first screen), the page scrolls so they're right
-   under the nav, and the new view starts at its top. The address keeps #electronics
+   at the top, and the new view starts at its top. The address keeps #electronics
    while that view is open (replaced, not added to the history). */
 (function () {
   const bar   = document.querySelector('.gs-switch');
@@ -102,7 +99,6 @@
   const tabs   = Array.from(bar.querySelectorAll('[role="tab"]'));
   const panels = tabs.map((t) => document.getElementById(t.getAttribute('aria-controls')));
   if (panels.some((p) => !p)) return;
-  const nav   = document.getElementById('nav');
   const still = window.matchMedia('(prefers-reduced-motion: reduce)');
   const ids   = panels.map((p) => p.id);            // ['system', 'electronics']
   let at = 0;
@@ -116,18 +112,17 @@
     return panel ? panels.indexOf(panel) : -1;
   };
 
-  /* The bar that pins under the nav (see the note in ground-station/index.html).
+  /* The bar that pins to the top (see the note in ground-station/index.html).
      While it is pinned the tabs are out of the page, so every position below
      is where the tabs would be in the page: the slot's top plus offset. */
   const slot   = document.querySelector('.gs-switch-slot');
   const pinBar = document.querySelector('.gs-switch-bar');
-  const navH = () => (nav ? nav.offsetHeight : 64);
+  const navH = () => 0;   // nothing sits above the pinned bar since the top bar went (December 2026)
   let offset = 0, pinned = false;
   const tabsTop = () => (slot ? slot.getBoundingClientRect().top + offset : bar.getBoundingClientRect().top);
   const pin = () => {
     if (!slot || !pinBar) return;
     const h = navH();
-    document.documentElement.style.setProperty('--gs-nav-h', h + 'px');
     const want = tabsTop() < h;
     if (want !== pinned) { pinned = want; pinBar.classList.toggle('is-pinned', want); }
   };
@@ -154,10 +149,10 @@
     // 'instant', not 'auto': the site's CSS makes 'auto' scroll smoothly
     const go = (sm) => window.scrollTo({ top: Math.max(0, window.scrollY + gap()), behavior: sm && !still.matches ? 'smooth' : 'instant' });
     go(smooth);
-    // The nav gets shorter (0.3s) once the page is past the hero, which leaves
-    // the tabs a little low. Line them up again once the scroll has ended and
-    // the nav has settled, unless the reader has scrolled somewhere else by
-    // then. (A timer stands in where the scrollend event doesn't exist.)
+    // Something that loads late (a font, a picture) can leave the tabs a
+    // little off. Line them up again once the scroll has ended, unless the
+    // reader has scrolled somewhere else by then. (A timer stands in where
+    // the scrollend event doesn't exist.)
     clearTimeout(realign);
     let done = false;
     const again = () => {
@@ -196,10 +191,10 @@
     }
     if (focusTab) tabs[i].focus({ preventScroll: true });
     // The tabs sit at the bottom of the first screen, so a switch from there
-    // would change almost nothing in sight: bring them up under the nav when
+    // would change almost nothing in sight: bring them up to the top when
     // they're off screen or low on it, so the new view shows
     if (changed && (!barInView() || tabsTop() > window.innerHeight * 0.35)) scrollToBar(!instant);
-    // Let anything that waits for scrolling (the reveal fade-ins, the nav)
+    // Let anything that waits for scrolling (the reveal fade-ins, the menu)
     // look again now that different content is on screen
     requestAnimationFrame(() => window.dispatchEvent(new Event('scroll')));
     if (instant) {
@@ -222,15 +217,12 @@
   window.addEventListener('resize', measure);
   window.addEventListener('load', measure, { once: true });
   if (document.fonts) document.fonts.ready.then(measure);
-  // The nav eases to its shorter height after the page scrolls past 55px
-  if (nav) nav.addEventListener('transitionend', pin);
   const startAt = indexFor(location.hash);
   show(startAt < 0 ? 0 : startAt, { instant: true, keepHash: true });
   if (startAt > 0) {
-    // The browser jumps to the #anchor itself, and the nav changes height
-    // once the hero is gone, so line the tabs up again after both, unless
-    // the reader has already started scrolling (or tapped or pressed a key):
-    // then the page stays where they took it
+    // The browser jumps to the #anchor itself, so line the tabs up again
+    // after it, unless the reader has already started scrolling (or tapped
+    // or pressed a key): then the page stays where they took it
     let moved = false;
     const mark = () => { moved = true; };
     ['wheel', 'touchstart', 'keydown', 'pointerdown'].forEach((t) => window.addEventListener(t, mark, { once: true, passive: true, capture: true }));

@@ -51,8 +51,10 @@
   --fc-font-mono: 'Share Tech Mono', ui-monospace, 'Cascadia Mono', Consolas, 'Courier New', monospace; /* the main font */
   --fc-font-sentence: 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif;                        /* longer sentences only */
 
-  /* The nav's height on these pages, so a page can fit itself under it */
-  --fc-nav-h: 64px;
+  /* The room each screen leaves at its top. It was the top bar's height
+     (64px) until December 2026, when the bar gave way to the tuna tail menu
+     in the bottom left corner, so now nothing needs room up there. */
+  --fc-nav-h: 0px;
 }
 
 html:has(body.fc-theme) { background: var(--fc-black); }
@@ -62,62 +64,11 @@ body.fc-theme {
 }
 .fc-theme ::selection { background: var(--fc-amber); color: var(--fc-black); }
 
-/* ── The site nav ──────────────────────────────────────────── */
-/* It blends into the page: no bar, no line under it and no blur. At the
-   top of a page it is see-through. Once the page scrolls, the background
-   color fades in behind it and fades out again below the links, so there
-   is never a hard edge. */
-.fc-theme #nav {
-  height: var(--fc-nav-h);
-  padding-block: 0;
-  background: transparent;
-  border-bottom: 0;
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
-}
-.fc-theme #nav::before {
-  content: "";
-  position: absolute;
-  inset: 0 0 -28px;
-  z-index: -1;
-  background: linear-gradient(to bottom,
-    var(--fc-black) 0%,
-    color-mix(in srgb, var(--fc-black) 88%, transparent) 55%,
-    transparent 100%);
-  opacity: 0;
-  pointer-events: none;
-}
-.fc-theme #nav.scrolled {
-  background: transparent;
-  border: 0;
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
-}
-.fc-theme #nav.scrolled::before { opacity: 1; }
-@media (prefers-reduced-motion: no-preference) {
-  .fc-theme #nav::before { transition: opacity 0.3s ease; }
-}
-.fc-theme #nav .nav-name { color: var(--fc-white); }
-.fc-theme #nav .nav-name:hover { color: var(--fc-amber); }
-.fc-theme #nav .nav-links a { color: var(--fc-text-dim); }
-.fc-theme #nav .nav-links a:hover { color: var(--fc-white); }
-.fc-theme #nav .nav-links a.nav-resume {
-  color: var(--fc-white);
-  border-color: var(--fc-line-strong);
-  border-radius: 0;
-}
-.fc-theme #nav .nav-links a.nav-resume:hover {
-  color: var(--fc-amber);
-  background: transparent;
-  border-color: var(--fc-amber);
-}
-.fc-theme #nav .nav-hamburger span { background: var(--fc-white); }
-.fc-theme #nav a:focus-visible,
-.fc-theme #nav button:focus-visible { outline: 2px solid var(--fc-amber); outline-offset: 3px; }
-@media (max-width: 640px) {
-  .fc-theme #nav { padding-inline: 1rem; }
-  .fc-theme #nav .nav-links { inset: var(--fc-nav-h) 0 0; background: var(--fc-black); }
-}
+/* ── The tuna tail menu ────────────────────────────────────── */
+/* The site's own dark disc reads on the near-black pages as it is. Only the
+   focus ring takes the console's amber. */
+.fc-theme .fnav-btn:focus-visible,
+.fc-theme .fnav-menu a:focus-visible { outline-color: var(--fc-amber); }
 
 /* ── The site footer ───────────────────────────────────────── */
 .fc-theme footer { background: var(--fc-black); }

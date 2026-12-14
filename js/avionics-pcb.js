@@ -26,7 +26,6 @@ const DRIFT   = 24;           /* px a slide's content drifts while it fades */
 const stage    = document.getElementById('board-stage');
 const canvas   = document.getElementById('board-canvas');
 const note     = stage.querySelector('.board-note');
-const nav      = document.getElementById('nav');
 const slides   = Array.from(document.querySelectorAll('.slide'));
 const inners   = slides.map(s => s.querySelector('.slide-inner'));
 const pinned   = slides.map(s => s.classList.contains('slide-pinned'));   /* two screens tall, content pinned for one */
@@ -122,12 +121,14 @@ if (REDUCED) {
 }
 
 /* ── The space the board gets on the first and last slides ──
-   From just under the nav to a gap above the hero title (or the close links, if a
-   window ever puts them higher), measured from the page itself, so a title that
-   wraps or a font that loads late still never touches it. */
+   From a little way down from the top to a gap above the hero title (or the close
+   links, if a window ever puts them higher), measured from the page itself, so a
+   title that wraps or a font that loads late still never touches it. */
 let pivot = null;            /* where the 3D board's middle sits on screen, once it is fitted */
 function measureBand() {
-  const navBottom = nav ? nav.offsetHeight : 72;
+  /* The room the old top bar took when this ran (88px, 77px on phones). The bar
+     went in December 2026, and keeping its room keeps the board exactly where it was. */
+  const navBottom = window.matchMedia('(max-width: 640px)').matches ? 77 : 88;
   const top = navBottom + 12;
   const winH = window.innerHeight || 1;
   /* Where the title and the links sit in their pinned parts, which are at the top of

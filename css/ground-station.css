@@ -31,8 +31,8 @@
      across). On windows narrower than 16:9 the sides get cut and 65% keeps
      the hardware and the rocket trail in. On windows wider than 16:9 the top
      and bottom get cut instead. The top Yagi tips are only 7.4% down from the
-     top of the render, so 10% cuts almost nothing off the top and keeps them
-     clear of the nav. (At 40% a 21:9 window would cut them off.) */
+     top of the render, so 10% cuts almost nothing off the top. (At 40% a
+     21:9 window would cut them off.) */
   object-position: 65% 10%;
 }
 /* Tablets held upright still get the wide renders, cut hard on the sides.
@@ -59,7 +59,7 @@
 
 /* There's no shading in the renders. This darkens the left side (half
    strength at the edge, gone by 60% across) and the bottom-left corner behind
-   the text, plus a little at the top behind the nav. The hardware on the
+   the text, plus a little at the top. The hardware on the
    right stays bright. */
 .gs-hero-shade {
   position: absolute;
@@ -122,25 +122,6 @@
 @media (orientation: portrait) and (max-width: 700px) {
   .gs-hero { max-height: 200vw; }
   .gs-title { font-size: clamp(2rem, 10.5vw, 2.9rem); }
-}
-
-/* The nav over the hero. While the hero is under it, js/ground-station.js
-   keeps .gs-nav-hero on the body: light text, and once the page has scrolled
-   a little (#nav.scrolled) a see-through dark bar instead of the cream one.
-   Past the hero it's the usual cream nav. The phone menu opens on a cream
-   panel, so its links keep their dark text. */
-.gs-nav-hero .nav-name { color: var(--hero-text); }
-.gs-nav-hero .nav-name:hover { color: var(--gold); }
-.gs-nav-hero .nav-hamburger span { background: var(--hero-text); }
-.gs-nav-hero #nav.scrolled {
-  background: rgba(10,13,18,0.38);
-  border-color: rgba(244,242,237,0.12);
-}
-@media (min-width: 641px) {
-  .gs-nav-hero .nav-links a { color: rgba(244,242,237,0.88); }
-  .gs-nav-hero .nav-links a:hover { color: #fff; }
-  .gs-nav-hero .nav-links a.nav-resume { color: var(--hero-text); border-color: rgba(244,242,237,0.5); }
-  .gs-nav-hero .nav-links a.nav-resume:hover { background: rgba(244,242,237,0.12); border-color: var(--hero-text); }
 }
 
 /* ── The page grid ─────────────────────────────────────────────
@@ -223,24 +204,24 @@
    fraction of a pixel too high and would hide the tabs' lines */
 .gs-switch-bar:not(.is-pinned) { position: relative; z-index: 1; }
 /* When the browser scrolls to something (a Tab to it, say), leave room for
-   the nav and the pinned bar, not just the nav (style.css has 6rem) */
-html { scroll-padding-top: calc(var(--gs-nav-h, 69px) + 3.75rem); }
+   the pinned bar (style.css has 2rem) */
+html { scroll-padding-top: 3.75rem; }
 /* While Electronics is open, a sideways two-finger swipe toward System
    switches the views, so the browser mustn't take it as Back.
    js/ground-station.js sets the class. On System the browser's own Back
    swipe works as usual. */
 html.gs-swipe-left { overscroll-behavior-x: none; }
-/* Pinned: once the tabs would scroll up under the nav, js/ground-station.js
-   adds .is-pinned and sets --gs-nav-h to the nav's height. The bar then sits
-   right under the nav across the whole window, in the nav's see-through cream
-   with the same blur, and slims down to the two names. The slot behind it
-   keeps the tabs' room in the page, so nothing below moves. */
+/* Pinned: once the tabs would scroll up off the top, js/ground-station.js
+   adds .is-pinned. The bar then sits at the top of the window across its
+   whole width, in a see-through cream with a blur, and slims down to the two
+   names. The slot behind it keeps the tabs' room in the page, so nothing
+   below moves. */
 .gs-switch-bar.is-pinned {
   position: fixed;
-  top: var(--gs-nav-h, 69px);
+  top: 0;
   left: 0;
   right: 0;
-  z-index: 400;                /* under the nav (500) and its phone menu */
+  z-index: 400;                /* under the tuna tail menu (600) */
   background: rgba(243,241,236,0.92);
   -webkit-backdrop-filter: blur(16px);
   backdrop-filter: blur(16px);

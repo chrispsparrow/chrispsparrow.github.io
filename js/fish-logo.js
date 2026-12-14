@@ -749,9 +749,9 @@
     /* The cursor counts as in the logo's area (the hero or the footer) only
        if that area is what's under it. The hero is sticky, so its box always
        fills the window, even while the next section slides over it. The
-       fixed nav sits on top of the page, so the nav counts too while the
-       area is under it. */
-    const nav = document.getElementById('nav');
+       fixed tuna tail menu sits on top of the page, so it counts too while
+       the area is under it. */
+    const nav = document.getElementById('fnav');
     function rootUnder(cx, cy, allowNav) {
       const stack = document.elementsFromPoint(cx, cy);
       for (const el of stack) {

@@ -30,10 +30,6 @@
   --fco-veil-fade: 2rem;
 }
 
-/* The phone menu. While it is open the nav turns solid near-black, so the
-   scene doesn't show through the nav's soft fade above the menu panel. */
-.fco #nav:has(.nav-links.open) { background: var(--fc-black); }
-
 /* ── 0. The fade behind the nav and the back link ─────────── */
 /* The nav and the back link stay put while the page scrolls under them. This
    layer sits between the two and the page. It is the page's own color, solid
@@ -44,7 +40,7 @@
 .fco-veil {
   position: fixed;
   inset: 0 0 auto;
-  z-index: 400;   /* under the back link (450) and the nav (500), over the page */
+  z-index: 400;   /* under the back link (450) and the tuna tail menu (600), over the page */
   height: calc(var(--fco-clear) + var(--fco-veil-fade));
   pointer-events: none;
   background: linear-gradient(180deg,

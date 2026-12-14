@@ -54,7 +54,7 @@
    RESET & BASE
    ============================================================ */
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-html { scroll-behavior: smooth; scroll-padding-top: 6rem; overflow-x: clip; }
+html { scroll-behavior: smooth; scroll-padding-top: 2rem; overflow-x: clip; }
 body {
   background: var(--bg);
   color: var(--text);
@@ -68,8 +68,8 @@ body {
 img, svg { display: block; max-width: 100%; }
 a { color: inherit; text-decoration: none; }
 button { font-family: inherit; }
-/* Headings (and the nav wordmark) keep the display font; all other text uses --font-text */
-h1, h2, h3, h4, h5, h6, .sec-div-word, .nav-name { font-family: var(--font-display); }
+/* Headings keep the display font; all other text uses --font-text */
+h1, h2, h3, h4, h5, h6, .sec-div-word { font-family: var(--font-display); }
 
 /* ============================================================
    TYPOGRAPHY UTILITIES
@@ -299,94 +299,97 @@ body.intro-active { overflow: hidden; background: var(--hero-bg); }
 .intro-skip:hover { color: var(--gold-text); }
 
 /* ============================================================
-   NAV
+   MENU: THE TUNA TAIL BUTTON
    ============================================================ */
-#nav {
+/* A small round button with the tuna tail, fixed in the bottom left corner
+   of every page (it took the place of the old top bar in December 2026). A
+   dark disc with a light rim, so it reads on cream, navy and black, a little
+   see-through until it's pointed at. The page links fan up out of it
+   (js/main.js opens and closes them, and lifts the button clear of any
+   control that scrolls in under it with --fnav-lift). */
+.fnav {
   position: fixed;
-  inset: 0 0 auto;
-  z-index: 500;
+  left: max(1rem, env(safe-area-inset-left));
+  bottom: max(1rem, env(safe-area-inset-bottom));
+  z-index: 600;
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 1.6rem 2rem;
-  transition: background 0.3s ease, padding 0.3s ease, border-color 0.3s ease;
-  border-bottom: 1px solid transparent;
+  flex-direction: column-reverse;   /* the button first in the Tab order, the links above it */
+  align-items: flex-start;
+  gap: 0.5rem;
+  transform: translateY(calc(-1 * var(--fnav-lift, 0px)));
+  transition: transform 0.25s ease, opacity 0.2s ease, visibility 0s;
 }
-#nav.scrolled {
-  background: rgba(243,241,236,0.92);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  padding: 1rem 2rem;
-  border-color: var(--border);
-}
-
-.nav-name {
-  font-weight: 700;
-  font-size: 0.95rem;
-  letter-spacing: 0.02em;
-  color: var(--text);
-  transition: color 0.2s;
-}
-.nav-name:hover { color: var(--gold-text); }
-
-.nav-links {
-  display: flex;
-  align-items: center;
-  gap: 2.5rem;
-}
-.nav-links a {
-  font-family: var(--font-text);
-  font-size: 0.9rem;
-  letter-spacing: normal;
-  color: var(--text-muted);
-  transition: color 0.2s;
-}
-.nav-links a:hover { color: var(--text); }
-.nav-links a.nav-resume {
-  color: var(--gold-text);
-  border: 1px solid var(--gold-border);
-  padding: 0.35rem 0.8rem;
-  transition: background 0.2s, border-color 0.2s;
-}
-.nav-links a.nav-resume:hover {
-  background: var(--gold-dim);
-  border-color: var(--gold-text);
-}
-
-.nav-hamburger {
-  display: none;
-  flex-direction: column;
-  gap: 5px;
+.fnav.is-tucked { opacity: 0; visibility: hidden; transition: transform 0.25s ease, opacity 0.2s ease, visibility 0s linear 0.2s; }
+.fnav-btn {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border-radius: 50%;
+  background: rgba(12, 14, 20, 0.84);
+  border: 1px solid rgba(244, 242, 237, 0.42);
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.3);
   cursor: pointer;
-  padding: 4px;
-  background: none;
-  border: none;
+  opacity: 0.62;
+  transition: opacity 0.2s ease, border-color 0.2s ease;
+  -webkit-tap-highlight-color: transparent;
 }
-.nav-hamburger span {
-  width: 22px; height: 1.5px;
-  background: var(--text);
-  transition: all 0.3s ease;
-  display: block;
-}
-.nav-hamburger[aria-expanded="true"] span:nth-child(1) { transform: translateY(6.5px) rotate(45deg); }
-.nav-hamburger[aria-expanded="true"] span:nth-child(2) { opacity: 0; }
-.nav-hamburger[aria-expanded="true"] span:nth-child(3) { transform: translateY(-6.5px) rotate(-45deg); }
+.fnav-btn img { display: block; width: 32px; height: auto; pointer-events: none; -webkit-touch-callout: none; }
+.fnav:hover .fnav-btn,
+.fnav.is-open .fnav-btn,
+.fnav-btn:focus-visible { opacity: 1; }
+.fnav.is-open .fnav-btn { border-color: var(--gold); }
+.fnav-btn:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
 
-@media (max-width: 640px) {
-  .nav-hamburger { display: flex; }
-  .nav-links {
-    display: none;
-    position: fixed;
-    inset: 62px 0 0;
-    background: var(--bg);
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 2.5rem;
-    z-index: 490;
-  }
-  .nav-links.open { display: flex; }
-  .nav-links a { font-size: 1.05rem; }
+/* The links, a short column over the button. Closed, they are hidden (out of
+   the Tab order too). Open, each one rises and turns into place, the nearest
+   first, so the column fans up out of the button. */
+.fnav-menu {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.35rem;
+  visibility: hidden;
+  transition: visibility 0s linear 0.22s;
+}
+.fnav-menu a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 1rem;
+  border-radius: 999px;
+  background: rgba(12, 14, 20, 0.92);
+  border: 1px solid rgba(244, 242, 237, 0.24);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
+  color: #F4F2ED;
+  font-family: var(--font-text);
+  font-size: 0.92rem;
+  font-weight: 500;
+  white-space: nowrap;
+  opacity: 0;
+  transform: translateY(calc(var(--d, 0) * 8px + 10px)) rotate(calc(var(--d, 0) * -3deg - 4deg));
+  transform-origin: 0 100%;
+  transition: opacity 0.16s ease, transform 0.22s ease, color 0.2s, border-color 0.2s;
+}
+.fnav.is-open .fnav-menu,
+.fnav:not(.is-ready):hover .fnav-menu,
+.fnav:not(.is-ready):focus-within .fnav-menu { visibility: visible; transition: none; }
+.fnav.is-open .fnav-menu a,
+.fnav:not(.is-ready):hover .fnav-menu a,
+.fnav:not(.is-ready):focus-within .fnav-menu a {
+  opacity: 1;
+  transform: none;
+  transition-delay: calc(var(--d, 0) * 30ms), calc(var(--d, 0) * 30ms), 0s, 0s;
+}
+.fnav-menu a:hover { color: var(--gold); border-color: rgba(200,145,58,0.6); }
+.fnav-menu a:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+@media (pointer: coarse) {
+  .fnav-menu a { min-height: 44px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fnav, .fnav-menu a { transition: none !important; }
 }
 
 /* ============================================================
@@ -706,11 +709,11 @@ body.intro-active { overflow: hidden; background: var(--hero-bg); }
   /* Soft leading edge so the off-white band reads as a layer rising over
      the dark hero, rather than a hard seam. */
   box-shadow: 0 -22px 60px -18px rgba(0,0,0,0.55);
-  /* Top clears the fixed nav (about 4.3rem) plus a card gap. The bottom room is in .coming-soon */
-  padding: 5.75rem 0 0;
-  /* Negative to cancel html's scroll-padding-top (6rem): anchoring to #work
+  /* Top: a card gap (there's no top bar to clear since December 2026). The bottom room is in .coming-soon */
+  padding: 2rem 0 0;
+  /* Negative to cancel html's scroll-padding-top (2rem): anchoring to #work
      lands it at the very top so it pins and covers the hero (no sliver). */
-  scroll-margin-top: -6rem;
+  scroll-margin-top: -2rem;
 }
 
 /* Full-height alternating project rows */
@@ -1863,6 +1866,11 @@ footer {
 .footer-social a { color: var(--hero-text-muted); transition: color 0.2s; }
 .footer-social a:hover { color: var(--gold); }
 footer a:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+/* Phones: room at the bottom for the tuna tail menu, so at the end of the
+   page it sits under the footer's links, not beside them */
+@media (max-width: 640px) {
+  footer { padding-bottom: calc(3rem + 56px); }
+}
 
 /* ============================================================
    SCROLL REVEAL

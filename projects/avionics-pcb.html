@@ -18,8 +18,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Funnel+Sans:wght@400;500;600&family=Space+Grotesk:wght@700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../css/style.css?v=43">
-  <link rel="stylesheet" href="../css/avionics-pcb.css?v=7">
+  <link rel="stylesheet" href="../css/style.css?v=44">
+  <link rel="stylesheet" href="../css/avionics-pcb.css?v=8">
   <!-- Three.js (pinned) for the 3D board, loaded by js/avionics-pcb.js. The preloads
        let the browser fetch the modules and the model right away instead of one
        after another as each file's imports are discovered. The model URL must match
@@ -42,19 +42,21 @@
 </head>
 <body>
 
-  <!-- ── SITE NAV (same as the other pages) ──────────────── -->
-  <nav id="nav" aria-label="Main navigation">
-    <a href="../index.html" class="nav-name" aria-label="Christopher Sparrow, home page">Christopher Sparrow</a>
-    <button class="nav-hamburger" aria-label="Toggle menu" aria-expanded="false">
-      <span></span><span></span><span></span>
+  <!-- ── MENU: the tuna tail in the bottom left corner ─────
+       Pointing at it, a tap, or Enter on it fans the page links up out of
+       it (js/main.js). It replaced the top bar in December 2026. -->
+  <nav id="fnav" class="fnav" aria-label="Main navigation">
+    <button type="button" class="fnav-btn" aria-expanded="false" aria-controls="fnav-menu" aria-label="Menu">
+      <img src="../assets/dogtooth_kicad_silkscreen_files/02_tail_mark_white.svg" alt="" width="32" height="19">
     </button>
-    <div class="nav-links">
-      <a href="../index.html#work">Work</a>
-      <a href="../index.html#about">About</a>
-      <a href="../index.html#skills">Skills</a>
-      <a href="../index.html#contact">Contact</a>
-      <a href="../assets/Christopher_Sparrow_Resume.pdf" class="nav-resume" target="_blank" rel="noopener" aria-label="Open résumé (PDF)">Résumé ↗</a>
-    </div>
+    <ul class="fnav-menu" id="fnav-menu">
+      <li><a href="../index.html">Home</a></li>
+      <li><a href="../index.html#work">Work</a></li>
+      <li><a href="../index.html#about">About</a></li>
+      <li><a href="../index.html#skills">Skills</a></li>
+      <li><a href="../index.html#contact">Contact</a></li>
+      <li><a href="../assets/Christopher_Sparrow_Resume.pdf" target="_blank" rel="noopener" aria-label="Résumé, a PDF that opens in a new tab">Résumé</a></li>
+    </ul>
   </nav>
 
   <!-- ── THE 3D BOARD: one fixed canvas behind every slide ── -->
@@ -351,9 +353,9 @@
     </nav>
   </footer>
 
-  <script src="../js/main.js?v=24"></script>
-  <script src="../js/fish-logo.js?v=3"></script>
+  <script src="../js/main.js?v=25"></script>
+  <script src="../js/fish-logo.js?v=4"></script>
   <script type="module" src="../js/view-slider.js?v=2"></script>
-  <script type="module" src="../js/avionics-pcb.js?v=4"></script>
+  <script type="module" src="../js/avionics-pcb.js?v=5"></script>
 </body>
 </html>

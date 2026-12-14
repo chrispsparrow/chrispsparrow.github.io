@@ -108,30 +108,131 @@ document.addEventListener('pointerdown', () => { KEYBOARD.on = false; }, true);
   el.querySelector('.intro-skip')?.addEventListener('click', triggerBloom, { once: true });
 })();
 
-/* ── NAV SCROLL ──────────────────────────────────────────── */
+/* ── MENU: THE TUNA TAIL BUTTON ──────────────────────────── */
+/* The small tuna tail in the bottom left corner of every page opens the page
+   links. They fan up out of it:
+     - with a mouse, pointing at it opens them and moving away closes them
+     - a tap on it opens and closes them, and a tap anywhere else closes them
+     - from the keyboard, Enter (or Space) on it opens them, Tab goes through
+       them, and Escape or tabbing out of them closes them
+   Nothing it shouldn't cover sits under it: when a link, a button or another
+   control scrolls in under its corner, it moves up just clear of it
+   (--fnav-lift), and the same goes for map and picture credits, which have
+   to stay readable. When that would take it too far up (a stack of them), it
+   fades away until the spot is clear again. A big control, like a project
+   card or the flight chart, still works with a corner of it covered, so the
+   button stays put over those. */
 (function () {
-  const nav = document.getElementById('nav');
+  const nav = document.getElementById('fnav');
   if (!nav) return;
-  const onScroll = () => nav.classList.toggle('scrolled', window.scrollY > 55);
-  window.addEventListener('scroll', onScroll, { passive: true });
-  onScroll();
+  const btn  = nav.querySelector('.fnav-btn');
+  const menu = nav.querySelector('.fnav-menu');
+  if (!btn || !menu) return;
+  const links = Array.from(menu.querySelectorAll('a'));
+  // --d is each link's distance from the button, for the fan's stagger
+  links.forEach((a, i) => a.style.setProperty('--d', String(links.length - 1 - i)));
+  nav.classList.add('is-ready');   // from here on the script opens it, not the CSS fallback
 
-  const btn = nav.querySelector('.nav-hamburger');
-  const links = nav.querySelector('.nav-links');
-  if (btn && links) {
-    btn.addEventListener('click', () => {
-      const open = links.classList.toggle('open');
-      btn.setAttribute('aria-expanded', open);
-    });
-    links.querySelectorAll('a').forEach(a => {
-      a.addEventListener('click', () => { links.classList.remove('open'); btn.setAttribute('aria-expanded', false); });
-    });
+  let open = false, closeTimer = 0, lastPointer = 'mouse';
+  const set = (on) => {
+    clearTimeout(closeTimer);
+    closeTimer = 0;
+    if (on === open) return;
+    open = on;
+    nav.classList.toggle('is-open', on);
+    btn.setAttribute('aria-expanded', String(on));
+    if (!on) place();
+  };
+  const closeSoon = () => { clearTimeout(closeTimer); closeTimer = setTimeout(() => set(false), 300); };
+
+  nav.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') set(true); });
+  nav.addEventListener('pointerleave', (e) => {
+    // keyboard focus inside keeps it open after the mouse leaves
+    if (e.pointerType === 'mouse' && !nav.querySelector(':focus-visible')) closeSoon();
+  });
+  btn.addEventListener('pointerdown', (e) => { lastPointer = e.pointerType; });
+  btn.addEventListener('click', (e) => {
+    // A mouse click lands on a menu the pointer already opened: keep it open.
+    // A tap or the keyboard (detail 0) opens and closes it.
+    if (e.detail > 0 && lastPointer === 'mouse' && open) return;
+    set(!open);
+  });
+  links.forEach((a) => a.addEventListener('click', () => set(false)));
+  document.addEventListener('pointerdown', (e) => { if (open && !nav.contains(e.target)) set(false); }, true);
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || !open) return;
+    const inside = nav.contains(document.activeElement);
+    set(false);
+    if (inside) btn.focus();
+  });
+  nav.addEventListener('focusout', (e) => { if (open && !nav.contains(e.relatedTarget)) set(false); });
+
+  /* Keeping clear of the page: look at what shows at a few points over the
+     button's resting spot (plus a small margin). If any of it is a control,
+     lift the button just above the highest one, and check again there. */
+  const CONTROL = 'a[href], button, input, select, textarea, summary, label, [role="button"], [role="tab"], [role="slider"], [tabindex]:not([tabindex="-1"])'
+    + ', [class*="credit"], .leaflet-control-attribution';   // credits count too
+  const MARGIN = 8, MAX_LIFT = 120;
+  const BIG = 160;                         // a control this tall or taller is a card or a chart
+  let lift = 0, tucked = false;
+  const controlAt = (x, y) => {
+    for (const el of document.elementsFromPoint(x, y)) {
+      if (nav.contains(el)) continue;
+      const c = el.closest(CONTROL);       // only what actually shows there counts
+      return c && c.getBoundingClientRect().height < BIG ? c : null;
+    }
+    return null;
+  };
+  // how far up the button shows right now, part way through its move included
+  const shownLift = () => {
+    const m = getComputedStyle(nav).transform.match(/-?[\d.e]+/g);
+    return m && m.length === 6 ? -parseFloat(m[5]) : 0;
+  };
+  // the highest top edge of any control under a box (left, top, right, bottom), or Infinity.
+  // The points are at most 16 px apart across and 12 px down, so even a one-line text
+  // link can't slip between them.
+  const highestControl = (l, t, r, b) => {
+    let top = Infinity;
+    const cols = Math.ceil((r - l) / 16), rows = Math.ceil((b - t) / 12);
+    for (let i = 0; i <= cols; i++) {
+      for (let j = 0; j <= rows; j++) {
+        const c = controlAt(l + (r - l) * i / cols, t + (b - t) * j / rows);
+        if (c) top = Math.min(top, c.getBoundingClientRect().top);
+      }
+    }
+    return top;
+  };
+  function place() {
+    if (open) return;                      // it never moves while the links are out
+    const rest = btn.getBoundingClientRect();
+    const restBottom = rest.bottom + shownLift();  // where it is with no lift
+    let want = 0;
+    for (let k = 0; k < 4; k++) {
+      const b = restBottom - want, t = b - rest.height;
+      const top = highestControl(rest.left - MARGIN, t - MARGIN, rest.right + MARGIN, b + MARGIN);
+      if (top === Infinity) break;
+      want = restBottom - (top - MARGIN);
+      if (want > MAX_LIFT) break;
+    }
+    const tuck = want > MAX_LIFT;
+    const next = tuck ? 0 : Math.max(0, Math.round(want));
+    if (next !== lift) { lift = next; nav.style.setProperty('--fnav-lift', lift + 'px'); }
+    if (tuck !== tucked) { tucked = tuck; nav.classList.toggle('is-tucked', tuck); }
   }
+  let raf = 0;
+  const later = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; place(); }); };
+  window.addEventListener('scroll', later, { passive: true });
+  window.addEventListener('resize', later);
+  document.addEventListener('click', () => setTimeout(later, 450), true);    // a click can open or move things
+  document.addEventListener('transitionend', later, true);                   // so can the page's own animations
+  document.addEventListener('animationend', later, true);
+  setInterval(() => { if (!document.hidden) place(); }, 1000);               // and anything else, within a second
+  window.addEventListener('load', later);
+  later();
 })();
 
 /* ── ANCHOR SCROLL OFFSET ────────────────────────────────── */
 (function () {
-  const nav = document.getElementById('nav');
   /* Document offset via the offsetTop chain. A sticky element's offsetTop moves
      with it while it's pinned, so for one of those, start from the element
      before it (sticky too, for #work) and add that element's height, or from
@@ -163,9 +264,9 @@ document.addEventListener('pointerdown', () => { KEYBOARD.on = false; }, true);
       if (!target) return;
       e.preventDefault();
       /* #work is the sticky Projects band: land exactly at its flow top so
-         it pins under the nav and fully covers the hero (no leftover sliver).
-         Other sections sit below the fixed nav, so offset by the nav height. */
-      const gap = (id === 'work') ? 0 : (nav ? nav.getBoundingClientRect().height : 64) + 32;
+         it pins and fully covers the hero (no leftover sliver). Other
+         sections land a little below the top of the window. */
+      const gap = (id === 'work') ? 0 : 32;
       /* Coming soon cards get a scroll-margin-top (set below) so the scroll
          stops where #work pins, before the avionics panel covers them. */
       const margin = (id === 'work') ? 0 : (parseFloat(getComputedStyle(target).scrollMarginTop) || 0);

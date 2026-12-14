@@ -21,24 +21,6 @@ body {
   color: var(--hero-text);
 }
 
-/* ── Nav on the dark page ─────────────────────────────────── */
-/* The shared nav is styled for the off-white pages. Here it sits on black,
-   so the text goes light and the scrolled bar goes dark instead of cream. */
-#nav .nav-name { color: var(--hero-text); }
-#nav .nav-name:hover { color: var(--gold); }
-#nav .nav-links a { color: var(--av-dim); }
-#nav .nav-links a:hover { color: var(--hero-text); }
-#nav .nav-links a.nav-resume { color: var(--gold); border-color: rgba(200,145,58,0.45); }
-#nav .nav-links a.nav-resume:hover { background: rgba(200,145,58,0.12); border-color: var(--gold); }
-#nav.scrolled {
-  background: rgba(11,11,11,0.82);
-  border-color: var(--dark-line);
-}
-#nav .nav-hamburger span { background: var(--hero-text); }
-@media (max-width: 640px) {
-  #nav .nav-links { background: var(--av-bg); }
-}
-
 /* ── The 3D board, fixed behind the slides ────────────────── */
 /* The script measures the space between the nav and the hero title and writes it
    here as --band-top, --band-bottom (distance from the bottom) and --band-mid.
