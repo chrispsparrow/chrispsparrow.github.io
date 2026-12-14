@@ -14,7 +14,7 @@
                         each stepping through its views
      parts              the grouped parts list
    ============================================================ */
-import { MANTA, siteUrl } from './manta-data.js?v=19';
+import { MANTA, siteUrl } from './manta-data.js?v=20';
 
 const REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 

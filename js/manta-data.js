@@ -210,11 +210,11 @@ export const MANTA = {
   board: {
     title: 'The Manta board',
     subtitle: 'Four-layer PCB, 154 by 130 mm',
-    /* Two short paragraphs: what the board does, then its shape and power.
-       The bus-level wiring shows in the Nets pictures. */
+    /* Two short paragraphs: what the board does, then its shape, size and
+       power. The bus-level wiring shows in the Nets pictures. */
     overview: [
       'This board sits inside Manta\'s box. Its 120 MHz SAMD51 runs the three LoRa radios on one shared SPI bus. It also drives the GPS and Bluetooth modules and a microSD card, and talks to the Remoras over RS-485.',
-      'The outline is a truncated triangle, a hexagon with three long edges and three short ones. Each radio sits on a short edge, right next to its antenna connector. The board runs on a 2S lithium-ion battery that charges from USB-C Power Delivery at up to 15 V.',
+      'The outline is a truncated triangle, a hexagon with three long edges and three short ones. It\'s about the size of a grilled cheese sandwich. Each radio sits on a short edge, right next to its antenna connector. The board runs on a 2S lithium-ion battery that charges from USB-C Power Delivery at up to 15 V.',
     ],
   },
 
