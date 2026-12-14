@@ -71,6 +71,8 @@ export const MANTA = {
        buttons under it stop it on a fixed view or start the orbit again, and
        Bare board fades every part away. js/manta.js runs it. */
     page: {
+      /* The alt text on a phone, where this board only turns by itself */
+      altPhone: '3D model of the Manta ground station board, a white six-sided board with three radio modules, slowly turning.',
       /* Shown until the model loads: the first frame of the orbit, 4:3.
          Made with render_poster.mjs in page mode (see poster above). */
       poster: 'assets/manta/manta-board-page-poster.webp?v=2',

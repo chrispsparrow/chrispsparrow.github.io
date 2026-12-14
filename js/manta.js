@@ -14,9 +14,14 @@
                         each stepping through its views, and their zoom
      parts              the grouped parts list, with a note on each part
    ============================================================ */
-import { MANTA, siteUrl } from './manta-data.js?v=25';
+import { MANTA, siteUrl } from './manta-data.js?v=26';
 
 const REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+/* A phone: touch first, with no hover. The page is simpler there, for
+   looking more than playing: the 3D board only flies its orbit (no buttons,
+   no zoom and no dragging) and the layout pictures keep their buttons but
+   don't zoom. */
+const PHONE = window.matchMedia('(hover: none) and (pointer: coarse)').matches;
 
 function el(tag, attrs = {}, ...kids) {
   const n = document.createElement(tag);
@@ -131,10 +136,13 @@ spots('system').forEach((fig) => {
    itself when the visitor asks for reduced motion. Nothing shows under the
    buttons. The orbit, views and the board's own materials all come from
    MANTA.model.page. The model, its
-   lighting and the zoom limits are set in js/board-viewers.js. */
+   lighting and the zoom limits are set in js/board-viewers.js.
+   On a phone (PHONE) the board only flies its orbit: no buttons under it, no
+   zoom buttons, and no dragging, so a swipe over it always scrolls the page. */
 function build3d(fig, cfg) {
   const mv = fig.querySelector('model-viewer');
   if (!mv) return;
+  if (PHONE) mv.removeAttribute('camera-controls');
   const o = cfg.orbit;
   const DEG = Math.PI / 180;
   const mid = (o.phiTop + o.phiBottom) / 2;
@@ -166,7 +174,7 @@ function build3d(fig, cfg) {
     partBtns[k] = b;
     partRow.append(b);
   });
-  fig.append(el('div', { class: 'm3d-controls' }, viewRow, partRow));
+  if (!PHONE) fig.append(el('div', { class: 'm3d-controls' }, viewRow, partRow));
 
   /* mode: 'orbit', a fixed view's id, or 'free' (dragged, nothing picked) */
   let mode = REDUCED ? 'free' : 'orbit';
@@ -376,7 +384,7 @@ function build3d(fig, cfg) {
   const zoomIn = el('button', { type: 'button', class: 'm3d-zoom-btn m3d-zoom-in', 'aria-label': z.in, title: z.in, 'aria-disabled': 'true' });
   const zoomOut = el('button', { type: 'button', class: 'm3d-zoom-btn m3d-zoom-out', 'aria-label': z.out, title: z.out, 'aria-disabled': 'true' });
   const hint = el('div', { class: 'm3d-hint', 'aria-hidden': 'true', text: z.hint });
-  frame.append(el('div', { class: 'm3d-zoom', role: 'group', 'aria-label': z.label }, zoomIn, zoomOut), hint);
+  if (!PHONE) frame.append(el('div', { class: 'm3d-zoom', role: 'group', 'aria-label': z.label }, zoomIn, zoomOut), hint);
   // model-viewer never brings the camera inside a ball around the whole
   // model, so the closest zoom is that ball's radius if it is farther
   const limits = () => {
@@ -533,7 +541,7 @@ spots('board-3d').forEach((fig) => build3d(fig, MANTA.model.page));
    Two boxes side by side (one above the other on narrow screens): Layers
    and Nets. Each is a picture on navy, the views as buttons under it, and a
    Colors switch if any of its views comes in more than one. The pictures
-   zoom (see Zoom below).
+   zoom (see Zoom below), except on a phone.
 
    Stepping. Each box has its own timer, set again after every step: a
    view stays up for cfg.hold ms counted from the moment its fade-in has
@@ -605,7 +613,8 @@ function buildLayoutBox(row, box, cfg) {
   const reset = el('button', { type: 'button', class: 'lay-reset', hidden: true },
     document.createTextNode(z.reset), el('span', { class: 'sr-only', text: `, ${box.label}` }));
   const hint = el('div', { class: 'm3d-hint lay-hint', 'aria-hidden': 'true', text: z.hint });
-  stage.append(pan, el('div', { class: 'm3d-zoom lay-zoom', role: 'group', 'aria-label': `${z.label}, ${box.label}` }, zoomIn, zoomOut), reset, hint);
+  stage.append(pan);
+  if (!PHONE) stage.append(el('div', { class: 'm3d-zoom lay-zoom', role: 'group', 'aria-label': `${z.label}, ${box.label}` }, zoomIn, zoomOut), reset, hint);
 
   /* Views and colors */
   const viewBtns = new Map();
@@ -905,6 +914,10 @@ function buildLayoutBox(row, box, cfg) {
     });
   }
   const local = (e) => { const r = stage.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+
+  // a phone keeps the views and colors but has no zoom at all (no buttons,
+  // pinch or double tap), so a swipe over the picture always scrolls the page
+  if (PHONE) return;
 
   zoomIn.addEventListener('click', () => { if (zoomIn.getAttribute('aria-disabled') !== 'true') zoomAt(z.button, null, null, true); });
   zoomOut.addEventListener('click', () => { if (zoomOut.getAttribute('aria-disabled') !== 'true') zoomAt(1 / z.button, null, null, true); });
