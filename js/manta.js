@@ -14,7 +14,7 @@
                         each stepping through its views
      parts              the grouped parts list
    ============================================================ */
-import { MANTA, siteUrl } from './manta-data.js?v=17';
+import { MANTA, siteUrl } from './manta-data.js?v=18';
 
 const REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -202,6 +202,8 @@ function build3d(fig, cfg) {
     }
     mv.setAttribute('field-of-view', cfg.fieldOfView);
     mode = 'orbit';
+    zAt = -1e9;
+    if (mPerPct) zoomButtons(null);
     wake();
     update();
     refresh();
@@ -218,6 +220,8 @@ function build3d(fig, cfg) {
       mode = id;
       aim(v.camera.theta, v.camera.phi, v.camera.radius);
       if (REDUCED && loaded) mv.jumpCameraToGoal();
+      zAt = -1e9;
+      if (mPerPct) zoomButtons(null);
     }
     wake();
     update();
@@ -330,8 +334,111 @@ function build3d(fig, cfg) {
     fadeRaf = requestAnimationFrame(step);
   }
 
+  /* Zoom. A trackpad pinch (the browser sends it as the wheel with Ctrl
+     held), Ctrl and the mouse wheel, Safari's own pinch, and the two buttons
+     in the box's corner all zoom the board. A pinch or Ctrl and the wheel
+     zooms in toward the point under the pointer, like a map, and zooming
+     back out drifts back to the middle. Only the distance changes, between
+     the zoom limits in the data file. The wheel alone still scrolls the page
+     (js/main.js keeps it away from model-viewer), and over the board a short
+     hint says how to zoom. On a touch screen model-viewer's own pinch works
+     as before. A zoom stops the orbit like a drag, and the orbit starts
+     again 10 seconds later. */
+  const z = cfg.zoom;
+  const frame = mv.parentElement;
+  const pctOf = (orbit) => parseFloat(String(orbit).trim().split(/\s+/)[2]);
+  let mPerPct = 0;                  // meters per % of model-viewer's own distance (measured on load)
+  let zr = 0, zt = null, zAt = -1e9;   // where the zoom is heading: distance and look-at point
+  const zoomIn = el('button', { type: 'button', class: 'm3d-zoom-btn m3d-zoom-in', 'aria-label': z.in, title: z.in });
+  const zoomOut = el('button', { type: 'button', class: 'm3d-zoom-btn m3d-zoom-out', 'aria-label': z.out, title: z.out });
+  const hint = el('div', { class: 'm3d-hint', 'aria-hidden': 'true', text: z.hint });
+  frame.append(el('div', { class: 'm3d-zoom', role: 'group', 'aria-label': z.label }, zoomIn, zoomOut), hint);
+  // model-viewer never brings the camera inside a ball around the whole
+  // model, so the closest zoom is that ball's radius if it is farther
+  const limits = () => {
+    const d = mv.getDimensions();
+    return [Math.max(pctOf(cfg.minOrbit) * mPerPct, (Math.hypot(d.x, d.y, d.z) / 2) * 1.01), pctOf(cfg.maxOrbit) * mPerPct];
+  };
+  function zoomButtons(r) {
+    const [lo, hi] = limits();
+    zoomIn.setAttribute('aria-disabled', String(r != null && r <= lo * 1.001));
+    zoomOut.setAttribute('aria-disabled', String(r != null && r >= hi * 0.999));
+  }
+  function zoomBy(f, x, y) {
+    if (!loaded || !mPerPct) return;
+    const c = mv.getCameraOrbit();
+    const now = performance.now();
+    if (now - zAt > 300) {                 // a new zoom starts from where the camera is
+      zr = c.radius;
+      const t = mv.getCameraTarget();
+      zt = { x: t.x, y: t.y, z: t.z };
+    }
+    zAt = now;
+    const [lo, hi] = limits();
+    const r = Math.min(hi, Math.max(lo, zr * f));
+    if (Math.abs(r - zr) > 1e-7) {
+      const box = mv.getBoundingBoxCenter();
+      const home = { x: box.x, y: -cfg.lift * Math.cos(c.phi), z: box.z };
+      const rHome = cfg.orbit.radius * mPerPct;
+      if (r < zr && x != null) {
+        // in toward the point under the pointer: it stays under the pointer
+        const hit = mv.positionAndNormalFromPoint(x, y);
+        if (hit) {
+          const s = r / zr, p = hit.position;
+          zt = { x: p.x + (zt.x - p.x) * s, y: p.y + (zt.y - p.y) * s, z: p.z + (zt.z - p.z) * s };
+        }
+      } else if (r > zr) {
+        // out: back toward the middle, all the way by the orbit's distance
+        const k = zr >= rHome ? 1 : Math.min(1, (r - zr) / (rHome - zr));
+        zt = { x: zt.x + (home.x - zt.x) * k, y: zt.y + (home.y - zt.y) * k, z: zt.z + (home.z - zt.z) * k };
+      }
+      zr = r;
+      stop();
+      mv.setAttribute('camera-orbit', `${c.theta}rad ${c.phi}rad ${zr}m`);
+      mv.setAttribute('camera-target', `${zt.x}m ${zt.y}m ${zt.z}m`);
+      if (REDUCED) mv.jumpCameraToGoal();
+    } else {
+      wake();
+    }
+    zoomButtons(zr);
+  }
+  zoomIn.addEventListener('click', () => { if (zoomIn.getAttribute('aria-disabled') !== 'true') zoomBy(1 / z.button); });
+  zoomOut.addEventListener('click', () => { if (zoomOut.getAttribute('aria-disabled') !== 'true') zoomBy(z.button); });
+  let hintAt = -1e9, hintTimer = 0;
+  frame.addEventListener('wheel', (e) => {
+    if (!e.ctrlKey) {
+      // The page scrolls. Say how to zoom, now and then.
+      if (loaded && performance.now() - hintAt > z.hintEvery * 1000) {
+        hintAt = performance.now();
+        hint.classList.add('is-on');
+        clearTimeout(hintTimer);
+        hintTimer = setTimeout(() => hint.classList.remove('is-on'), 1800);
+      }
+      return;
+    }
+    e.preventDefault();                    // not the browser's own page zoom
+    const d = e.deltaY * (e.deltaMode === 1 ? 18 : e.deltaMode === 2 ? 400 : 1);
+    // A mouse wheel moves in whole steps of about 100, a pinch in small
+    // fractional ones (the browser sends 100 times the log of its scale)
+    const notch = Number.isInteger(d) && Math.abs(d) >= 50;
+    zoomBy(notch ? Math.pow(z.notch, Math.sign(d) * Math.min(3, Math.abs(d) / 100)) : Math.exp(d / 100), e.clientX, e.clientY);
+  }, { passive: false, capture: true });      // before main.js stops it on the viewer
+  // Safari on a Mac pinches with its own gesture events (not on touch
+  // screens, where model-viewer's pinch already works)
+  let gScale = 1, lastPointer = '';
+  mv.addEventListener('pointerdown', (e) => { lastPointer = e.pointerType; });
+  frame.addEventListener('gesturestart', (e) => { if (lastPointer === 'touch') return; e.preventDefault(); gScale = 1; });
+  frame.addEventListener('gesturechange', (e) => {
+    if (lastPointer === 'touch') return;
+    e.preventDefault();
+    zoomBy(gScale / e.scale, e.clientX, e.clientY);
+    gScale = e.scale;
+  });
+
   mv.addEventListener('load', () => {
     loaded = true;
+    mPerPct = mv.getCameraOrbit().radius / pctOf(mv.getAttribute('camera-orbit'));
+    zoomButtons(null);
     baseExposure = parseFloat(mv.getAttribute('exposure')) || 1;
     if (!partsOn) paint(0);
     light();

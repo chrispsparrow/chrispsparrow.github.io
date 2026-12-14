@@ -75,9 +75,27 @@ export const MANTA = {
       poster: 'assets/manta/manta-board-page-poster.webp?v=2',
       fieldOfView: '30deg',
       /* The camera can go all the way over and under the board. Zoom stays
-         between 60 and 170% of model-viewer's own distance. */
-      minOrbit: 'auto 0deg 60%',
+         between 30% (three and a half times closer than the orbit, close
+         enough to follow single traces, and about as close as model-viewer
+         lets the camera come to the board's middle) and 170% of
+         model-viewer's own distance. */
+      minOrbit: 'auto 0deg 30%',
       maxOrbit: 'auto 180deg 170%',
+      /* Zoom with a trackpad pinch, Ctrl and the mouse wheel, Safari's
+         pinch, or the two buttons in the box's top right corner (touch
+         screens also have model-viewer's own pinch). button is how much one
+         press zooms, notch one step of a mouse wheel. The wheel alone still
+         scrolls the page, and over the board it shows a hint, at most once
+         every hintEvery seconds. */
+      zoom: {
+        label: 'Zoom',
+        in: 'Zoom in',
+        out: 'Zoom out',
+        hint: 'Pinch or hold Ctrl and scroll to zoom',
+        hintEvery: 15,
+        button: 1.5,
+        notch: 1.25,
+      },
       /* The orbit, in degrees and seconds. theta is the turn around the
          board and phi the angle down from straight above (0 looks straight
          down on the front, 180 straight up at the back). theta grows by
