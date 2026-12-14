@@ -301,6 +301,7 @@ function build3d(fig, cfg) {
     update();
   };
   mv.addEventListener('pointerdown', (e) => {
+    if (PHONE) return;                       // a phone's board only turns by itself: a touch never holds or stops it
     held = true;
     dragged = false;
     downAt = [e.clientX, e.clientY];
