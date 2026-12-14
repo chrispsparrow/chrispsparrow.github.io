@@ -5,11 +5,11 @@
    school of small baitfish, twice: in the home page hero and in the footer
    at the bottom of every page.
 
-   Intro     (hero only) On page load the logo starts hidden. When the
-             hero's ripple pulse reaches its widest ring, every fish appears
-             on that ring (in the direction of its home from the logo's
-             center) and swims in to its home spot, then the SVG logo fades
-             in. The cursor and touches are ignored until every fish is
+   Intro     (hero only) On page load the logo starts hidden. As soon as
+             the site shows, every fish is already there on a wide circle
+             around the hero's middle (in the direction of its home from the
+             logo's center). About a second later they swim in to their home
+             spots, then the SVG logo fades in. The cursor and touches are ignored until every fish is
              home, so the logo always forms. Input from the intro isn't
              kept: the first move after it is checked like any other.
              The footer logo has no intro. It is just there, waiting.
@@ -53,7 +53,15 @@
   const VIBRATE_STRENGTH = 0.8;           // px, how far a fish shivers off its home spot
   const REFORM_DELAY     = 1500;          // ms the cursor has to rest before the logo rebuilds
   const REFORM_DURATION  = 1300;          // ms for every fish to swim home
-  const INTRO_DURATION   = 1500;          // ms for the page-load intro, from the ripple's ring to a whole logo
+  const INTRO_HOLD       = 1000;          // ms the fish wait on the intro circle, tails beating, before they swim in
+  const INTRO_DURATION   = 1500;          // ms from setting off to a whole logo
+  /* The intro circle. Until 2026-12-14 the fish started on the hero's ripple
+     pulse, measured when its widest ring got there. That ring was 80 px across
+     scaled 10.4 times and centered on the hero, so it was always the same
+     circle: the hero's middle, 416 px radius, at every screen size (measured
+     at 390, 768, 1440 and 1920 px wide). The ripple is gone and the circle
+     is kept here. */
+  const INTRO_RADIUS     = 416;           // CSS px
   const INTRO_STAGGER    = 400;           // ms, fish set off at random times within this, so they come in as a stream
 
   /* ── Finer settings ────────────────────────────────────── */
@@ -179,7 +187,7 @@
        area     the box the fish swim in (the bracket frame, the whole footer)
        logo     the logo wrapper; tuna and word are its two SVG layers
        avoid    the text and links the fish keep clear of
-       intro    play the page-load intro from the hero's ripple
+       intro    play the page-load intro (fish start on the intro circle)
        shown    an extra "is it on screen" test, if any
        canvasClass, before   the canvas's class, and what it goes in front of */
   function fishLogo(cfg) {
@@ -204,7 +212,7 @@
     area.insertBefore(canvas, cfg.before || area.firstChild);
     /* An empty box exactly the size of the swim area. All fish positions
        are measured in its pixels. During the hero's intro the canvas widens
-       past it, so the fish can start on the ripple's ring. */
+       past it, so the fish can start on the intro circle. */
     const box = document.createElement('div');
     box.setAttribute('aria-hidden', 'true');
     box.style.cssText = 'position:absolute;top:0;left:0;width:100%;height:100%;visibility:hidden;pointer-events:none';
@@ -216,8 +224,8 @@
 
     /* ── State ─────────────────────────────────────────────── */
     let state = cfg.intro ? INTRO : IDLE;
-    let introPhase = 'wait';   // 'wait' for the ripple, then 'swim'
-    let ringX = 0, ringY = 0, ringR = 0, ringKnown = false;   // the ripple's widest ring, in frame pixels
+    let introPhase = 'wait';   // 'wait' until the hero can run, then 'swim'
+    let ringX = 0, ringY = 0, ringR = 0;   // the intro circle, in frame pixels
     let OX = 0, OY = 0, CW = 1, CH = 1;   // the frame's spot inside the canvas, and the canvas size
     let canvasWide = false, heroL = 0, heroR = 0;   // canvas widened for the intro; the hero's sides in frame pixels
     let enabled = true, ready = false, introDone = false, inView = false;
@@ -435,7 +443,7 @@
       sizeCanvas(d);
     }
     /* Normally the canvas is exactly the bracket frame. For the intro it
-       widens to also take in the ripple's ring (kept inside the hero, plus
+       widens to also take in the intro circle (kept inside the hero, plus
        room for the cursor parallax), then shrinks back once the logo is whole,
        because a bigger canvas costs the GPU more on every frame. */
     function placeCanvas(dpr, wide) {
@@ -1112,7 +1120,7 @@
       let done = true;
       for (let i = 0; i < N; i++) {
         const ti = t - rdel[i];
-        if (ti < 0) {                         // intro fish waiting its turn on the ring
+        if (ti < 0) {                         // intro fish waiting its turn on the circle
           done = false;
           phase[i] += dt * 9;
           wig[i] = 0.5;
@@ -1345,28 +1353,9 @@
     setTimeout(() => { if (!ready) skipIntro(); }, 5000);
 
     /* ── Intro ─────────────────────────────────────────────── */
-    /* Wait for the ripple's outer ring to finish spreading, note the circle it
-       ended at, then send the fish in from it. */
-    const ring = cfg.intro ? document.querySelector('#hero-ripple .pulse-ring.r1') : null;
-    let ringDone = !ring, ringFallback = 0;
-    if (ring) {
-      ring.addEventListener('animationend', (e) => {
-        if (e.animationName !== 'heroRing' || ringDone) return;
-        ringDone = true;
-        readRing();
-        maybeStartIntro();
-      });
-    }
-    function readRing() {
-      if (!ring) return;
-      const r = ring.getBoundingClientRect(), br = box.getBoundingClientRect();
-      const s = cssW ? br.width / cssW : 1;
-      if (!(r.width > 200)) return;          // not spread out: use the default circle
-      ringX = (r.left + r.width / 2 - br.left) / s;
-      ringY = (r.top + r.height / 2 - br.top) / s;
-      ringR = r.width / 2 / s;
-      ringKnown = true;
-    }
+    /* The fish go out on the intro circle as soon as the hero can run (the
+       site has shown, the logo's shapes are in and the hero is on screen),
+       wait there for INTRO_HOLD, then swim in. */
     function skipIntro() {
       if (state !== INTRO) return;
       stopLoop();
@@ -1376,24 +1365,18 @@
     }
     function maybeStartIntro() {
       if (state !== INTRO || introPhase !== 'wait' || !canRun()) return;
-      if (!ringDone) {
-        // the ring normally ends 2.2 s into its pulse; if that event never comes, go anyway
-        if (!ringFallback) ringFallback = setTimeout(() => { ringDone = true; readRing(); maybeStartIntro(); }, 3500);
-        return;
-      }
-      clearTimeout(ringFallback);
       startIntro();
     }
     function startIntro() {
       if (!syncLayout()) { skipIntro(); return; }
       placeHome();
-      if (!ringKnown) {                      // no ripple to measure: a circle around the hero's middle
-        const br = box.getBoundingClientRect(), hr = root.getBoundingClientRect();
-        const s = br.width / cssW || 1;
-        ringX = (hr.left + hr.width / 2 - br.left) / s;
-        ringY = (hr.top + hr.height / 2 - br.top) / s;
-        ringR = Math.max(cssW, cssH) * 0.65;
-      }
+      // the intro circle: the hero's middle and INTRO_RADIUS screen pixels, in
+      // the frame's own pixels (the frame can be scaled by the scroll fade)
+      const br = box.getBoundingClientRect(), hr = root.getBoundingClientRect();
+      const s = br.width / cssW || 1;
+      ringX = (hr.left + hr.width / 2 - br.left) / s;
+      ringY = (hr.top + hr.height / 2 - br.top) / s;
+      ringR = INTRO_RADIUS / s;
       // the wide intro canvas draws at no more than 1.25x pixel density: it is
       // big, the fish are small and fast, and full density comes back after
       placeCanvas(Math.min(built.dpr, 1.25), true);
@@ -1413,6 +1396,8 @@
       }
       introPhase = 'swim';
       buildPaths(INTRO_DURATION / 1000, INTRO_STAGGER / 1000);
+      // everyone first waits on the circle (stepReform beats their tails), then sets off
+      for (let i = 0; i < N; i++) rdel[i] += INTRO_HOLD / 1000;
       showFish();
       startLoop();
     }

@@ -21,7 +21,8 @@ document.addEventListener('pointerdown', () => { KEYBOARD.on = false; }, true);
   const el       = document.getElementById('intro');
   const siteWrap = document.getElementById('site-wrap');
 
-  /* Signals hero ripple to begin — fires exactly once from either exit path */
+  /* Tells the hero the site is showing (js/fish-logo.js starts its fish then).
+     Fires exactly once, from either exit path. */
   let doneFired = false;
   const fireDone = () => {
     if (!doneFired) { doneFired = true; document.dispatchEvent(new Event('intro-done')); }
@@ -31,8 +32,6 @@ document.addEventListener('pointerdown', () => { KEYBOARD.on = false; }, true);
   const skipNow = () => {
     fireDone();
     if (el) el.classList.add('gone');
-    const sr = document.getElementById('splash-rings');
-    if (sr) sr.style.display = 'none';
     if (siteWrap) siteWrap.classList.add('revealed');
     document.body.classList.remove('intro-active');
   };
@@ -73,11 +72,10 @@ document.addEventListener('pointerdown', () => { KEYBOARD.on = false; }, true);
   } catch (_) { /* malformed referrer — treat as fresh entry */ }
   if (cameFromProject) { skipNow(); return; }
 
-  const rings = document.getElementById('splash-rings');
   const bloom = el.querySelector('.intro-bloom');
   const video = el.querySelector('.intro-video');
 
-  /* Idempotent: fades video, fires bloom + rings, then animated reveal */
+  /* Idempotent: fades video, fires the bloom, then animated reveal */
   let triggered = false;
   let safetyTimer = null;
 
@@ -87,13 +85,6 @@ document.addEventListener('pointerdown', () => { KEYBOARD.on = false; }, true);
     clearTimeout(safetyTimer);
     if (video) video.style.opacity = '0';
     if (bloom) bloom.classList.add('splashed');  /* brief bloom as overlay fades */
-    if (rings) {
-      rings.classList.add('splashed');
-      /* Rings scale up huge (visual only) then rest at opacity 0. Being
-         position:fixed they escape body/html overflow clipping and would leave
-         a phantom horizontal scroll, so remove them once the ripple finishes. */
-      setTimeout(() => { rings.style.display = 'none'; }, 3500);
-    }
     reveal();
   };
 
@@ -528,59 +519,4 @@ document.querySelectorAll('model-viewer.board-viewer').forEach(function (mv) {
     if (entries.some(e => e.isIntersecting)) { io.disconnect(); load(); }
   }, { rootMargin: '0px 0px 100% 0px' });
   io.observe(pic.closest('.panel') || pic);
-})();
-
-/* ── HERO RINGS ──────────────────────────────────────────── */
-/* One pulse after the page loads. The rings spread out once and then fade
-   away (CSS), leaving the hero plain black. The pulse waits for the hero to
-   be on screen with the tab showing, and pauses if either changes mid-pulse. */
-(function () {
-  if (REDUCED) return;
-
-  const hero      = document.getElementById('hero');
-  const container = document.getElementById('hero-ripple');
-  if (!hero || !container) return;
-
-  const slot  = container.querySelector('.pulse-slot');
-  const frame = hero.querySelector('.hero-frame');
-  if (!slot) return;
-
-  let started = false;
-  let heroVis = false;
-
-  /* The hero is sticky, so the observer still sees it while the next section
-     covers it. The scroll fade above takes the frame to opacity 0 by then,
-     so count that as off screen too. */
-  const covered = () => !!frame && parseFloat(frame.style.opacity) < 0.03;
-
-  function update() {
-    const play = started && heroVis && !covered() && !document.hidden;
-    if (play) slot.classList.add('firing');   /* only ever added once */
-    container.classList.toggle('paused', !play);
-  }
-
-  new IntersectionObserver((entries) => {
-    heroVis = entries[entries.length - 1].isIntersecting;
-    update();
-  }, { threshold: 0 }).observe(hero);
-
-  document.addEventListener('visibilitychange', update);
-
-  /* Once the pulse has faded out it is gone for good. Removing it also keeps
-     it from replaying if reduced motion is switched on and off again. */
-  slot.addEventListener('animationend', (e) => {
-    if (e.target === slot && e.animationName === 'heroRingsOut') container.remove();
-  });
-  let scrollRaf = 0;
-  window.addEventListener('scroll', () => {
-    if (!scrollRaf) scrollRaf = requestAnimationFrame(() => { scrollRaf = 0; update(); });
-  }, { passive: true });
-
-  /* Start when the intro hands off. Coming back from a project page skips
-     the intro, and then 'intro-done' fires before this code runs, so also
-     check whether the site is already revealed. */
-  const begin = () => { started = true; update(); };
-  const wrap = document.getElementById('site-wrap');
-  if (!wrap || wrap.classList.contains('revealing') || wrap.classList.contains('revealed')) begin();
-  else document.addEventListener('intro-done', begin, { once: true });
 })();
